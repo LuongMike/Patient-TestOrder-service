@@ -1,7 +1,9 @@
 package com.team4.patientservice.controller;
 
 import com.team4.patientservice.dto.PatientMedicalRecordDetailDTO;
+import com.team4.patientservice.dto.PatientMedicalRecordUpdateRequest;
 import com.team4.patientservice.dto.PatientRecordListDTO;
+import com.team4.patientservice.model.PatientMedicalRecord;
 import com.team4.patientservice.service.PatientMedicalRecordService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -53,5 +55,14 @@ public class PatientMedicalRecordController {
     public ResponseEntity<PatientMedicalRecordDetailDTO> getPatientMedicalRecordById(@PathVariable Long recordId){
         PatientMedicalRecordDetailDTO recordDetailDTO = recordService.getRecordById(recordId);
         return ResponseEntity.ok(recordDetailDTO);
+    }
+
+    @PatchMapping("/{recordId}")
+    public ResponseEntity<PatientMedicalRecord> updateRecord(
+            @PathVariable Long recordId,
+            @RequestBody PatientMedicalRecordUpdateRequest request) {
+
+        PatientMedicalRecord updated = recordService.updateRecord(recordId, request);
+        return ResponseEntity.ok(updated);
     }
 }

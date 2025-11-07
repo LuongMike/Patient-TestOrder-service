@@ -1,6 +1,7 @@
 package com.team4.patientservice.service;
 
 import com.team4.patientservice.dto.PatientMedicalRecordDetailDTO;
+import com.team4.patientservice.dto.PatientMedicalRecordUpdateRequest;
 import com.team4.patientservice.dto.PatientRecordListDTO;
 import com.team4.patientservice.model.ActionType;
 import com.team4.patientservice.model.PatientMedicalRecord;
@@ -75,5 +76,34 @@ public class PatientMedicalRecordService {
                 .dateOfBirth(record.getPatient().getDateOfBirth())
                 .lastTestDate(record.getRecordDate())
                 .build();
+    }
+
+    public PatientMedicalRecord updateRecord(Long recordId, PatientMedicalRecordUpdateRequest request) {
+        // Tìm record hiện tại
+        PatientMedicalRecord record = recordRepository.findById(recordId)
+                .orElseThrow(() -> new RuntimeException("Medical record not found"));
+
+        // Chỉ cập nhật các field được phép
+        if (request.getDiagnosis() != null)
+            record.setDiagnosis(request.getDiagnosis());
+        if (request.getTestType() != null)
+            record.setTestType(request.getTestType());
+        if (request.getInstrumentUsed() != null)
+            record.setInstrumentUsed(request.getInstrumentUsed());
+        if (request.getTestResultsAndInterpretation() != null)
+            record.setTestResultsAndInterpretation(request.getTestResultsAndInterpretation());
+        if (request.getReagentBatchLot() != null)
+            record.setReagentBatchLot(request.getReagentBatchLot());
+        if (request.getErrorsOrWarnings() != null)
+            record.setErrorsOrWarnings(request.getErrorsOrWarnings());
+        if (request.getNotes() != null)
+            record.setNotes(request.getNotes());
+        if (request.getRecordDate() != null)
+            record.setRecordDate(request.getRecordDate());
+        if (request.getDoctorId() != null)
+            record.setDoctorId(request.getDoctorId());
+
+        // Lưu lại record đã update
+        return recordRepository.save(record);
     }
 }

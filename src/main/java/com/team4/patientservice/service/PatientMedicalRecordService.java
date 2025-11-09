@@ -1,5 +1,7 @@
 package com.team4.patientservice.service;
 
+import com.team4.patientservice.clients.iamclient;
+import com.team4.patientservice.dto.DocDTO;
 import com.team4.patientservice.dto.PatientMedicalRecordDetailDTO;
 import com.team4.patientservice.dto.PatientRecordListDTO;
 import com.team4.patientservice.model.ActionType;
@@ -23,7 +25,7 @@ public class PatientMedicalRecordService {
     private final PatientMedicalRecordRepository recordRepository;
     private final PatientMedicalRecordSpecification specBuilder;
     private final MedicalRecordLogService logService;
-
+    private final iamclient iam;
     /**
      * 3.4.1.4 View All Patient Medical Records
      */
@@ -75,5 +77,22 @@ public class PatientMedicalRecordService {
                 .dateOfBirth(record.getPatient().getDateOfBirth())
                 .lastTestDate(record.getRecordDate())
                 .build();
+    }
+    public PatientMedicalRecord createRecord(PatientMedicalRecord mr){
+        DocDTO doc = iam.getDocById(mr.getDoctorId());
+        PatientMedicalRecord newmr = new PatientMedicalRecord();
+        newmr.setRecordDate(mr.getRecordDate());
+        newmr.setDiagnosis(mr.getDiagnosis());
+        newmr.setTestType(mr.getTestType());
+        newmr.setInstrumentUsed(mr.getInstrumentUsed());
+        newmr.setTestResultsAndInterpretation(mr.getTestResultsAndInterpretation());
+        newmr.setReagentBatchLot(mr.getReagentBatchLot());
+        newmr.setErrorsOrWarnings(mr.getErrorsOrWarnings());
+        newmr.setNotes(mr.getNotes());
+        newmr.setDoctorId(doc.getId());
+        newmr.setPatient(mr.getPatient());
+        return recordRepository.save(newmr);
+
+
     }
 }

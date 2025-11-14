@@ -1,6 +1,6 @@
 package com.team4.patientservice.service;
 
-import com.team4.patientservice.clients.iamclient;
+import com.team4.patientservice.clients.IAMClient;
 import com.team4.patientservice.dto.DocDTO;
 import com.team4.patientservice.dto.PatientMedicalRecordDetailDTO;
 import com.team4.patientservice.dto.PatientRecordListDTO;
@@ -8,14 +8,18 @@ import com.team4.patientservice.model.ActionType;
 import com.team4.patientservice.model.PatientMedicalRecord;
 import com.team4.patientservice.repository.PatientMedicalRecordRepository;
 import com.team4.patientservice.specification.PatientMedicalRecordSpecification;
+import feign.FeignException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
+import javax.print.Doc;
 import java.time.LocalDate;
 
 @Service
@@ -25,7 +29,8 @@ public class PatientMedicalRecordService {
     private final PatientMedicalRecordRepository recordRepository;
     private final PatientMedicalRecordSpecification specBuilder;
     private final MedicalRecordLogService logService;
-    private final iamclient iam;
+    private final IAMClient iam;
+
     /**
      * 3.4.1.4 View All Patient Medical Records
      */
@@ -60,7 +65,7 @@ public class PatientMedicalRecordService {
     }
 
     @Transactional
-    public PatientMedicalRecordDetailDTO getRecordById(Long recordId){
+    public PatientMedicalRecordDetailDTO getRecordById(Long recordId) {
         PatientMedicalRecord record = recordRepository.findById(recordId)
                 .orElseThrow(() -> new EntityNotFoundException("Not found record of patient"));
 
@@ -78,7 +83,8 @@ public class PatientMedicalRecordService {
                 .lastTestDate(record.getRecordDate())
                 .build();
     }
-    public PatientMedicalRecord createRecord(PatientMedicalRecord mr){
+
+    public PatientMedicalRecord createRecord(PatientMedicalRecord mr) {
         DocDTO doc = iam.getDocById(mr.getDoctorId());
         PatientMedicalRecord newmr = new PatientMedicalRecord();
         newmr.setRecordDate(mr.getRecordDate());
@@ -94,5 +100,27 @@ public class PatientMedicalRecordService {
         return recordRepository.save(newmr);
 
 
+    }
+
+    public DocDTO getDoctor(Long id) {
+        DocDTO doctor = iam.getDocById(id);
+
+        if (doctor != null) {
+            System.out.println("Lấy doctor thành công: {}" + doctor);
+        } else {
+            System.out.println("ko dc");
+            ;
+        }
+        return doctor;
+    }
+
+    public DocDTO getDoctorFromToken(String token) {
+        try {
+            return iam.getDocByToken(token);
+        } catch (FeignException.Unauthorized ex) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token không hợp lệ", ex);
+        } catch (FeignException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Lỗi IAM server", ex);
+        }
     }
 }

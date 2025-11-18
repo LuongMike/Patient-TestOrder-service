@@ -1,0 +1,20 @@
+package com.team4.patientservice.dto.request;
+
+import com.team4.patientservice.model.Gender;
+import lombok.Getter;
+import lombok.Setter;
+
+import java.time.LocalDate;
+
+@Getter
+@Setter
+public class CreatePatientRequest {
+    private String fullName;
+    private LocalDate dateOfBirth;
+    private String phoneNumber;
+    private Gender gender;
+    private String address;
+
+    private UserRequest userRequest;
+
+}

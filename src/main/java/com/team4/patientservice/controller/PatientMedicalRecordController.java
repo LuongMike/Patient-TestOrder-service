@@ -1,8 +1,10 @@
 package com.team4.patientservice.controller;
 
 import com.team4.patientservice.dto.DocDTO;
+import com.team4.patientservice.dto.PatientInfoDTO;
 import com.team4.patientservice.dto.PatientMedicalRecordDetailDTO;
 import com.team4.patientservice.dto.PatientRecordListDTO;
+import com.team4.patientservice.dto.request.CreatePatientRequest;
 import com.team4.patientservice.model.PatientMedicalRecord;
 import com.team4.patientservice.service.PatientMedicalRecordService;
 import com.team4.patientservice.token.TokenContextHolder;
@@ -23,6 +25,8 @@ import java.time.LocalDate;
 public class PatientMedicalRecordController {
 
     private final PatientMedicalRecordService recordService;
+    private final PatientMedicalRecordService patientMedicalRecordService;
+
     private final
     /**
      * 3.4.1.4 View All Patient Medical Records
@@ -30,7 +34,7 @@ public class PatientMedicalRecordController {
      */
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'SUPERVISOR')")
-     ResponseEntity<Page<PatientRecordListDTO>> getAllPatientMedicalRecords(
+    ResponseEntity<Page<PatientRecordListDTO>> getAllPatientMedicalRecords(
             @PageableDefault(size = 20, sort = "recordDate") Pageable pageable,
 
             @RequestParam(required = false) String search,
@@ -53,21 +57,29 @@ public class PatientMedicalRecordController {
 
     @GetMapping("/{recordId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'SUPERVISOR')")
-    public ResponseEntity<PatientMedicalRecordDetailDTO> getPatientMedicalRecordById(@PathVariable Long recordId){
+    public ResponseEntity<PatientMedicalRecordDetailDTO> getPatientMedicalRecordById(@PathVariable Long recordId) {
         PatientMedicalRecordDetailDTO recordDetailDTO = recordService.getRecordById(recordId);
         return ResponseEntity.ok(recordDetailDTO);
     }
-    @PostMapping("/record")
-    public PatientMedicalRecord createRecord(@RequestBody PatientMedicalRecord mr){
-        return recordService.createRecord(mr);
+
+//    @PostMapping("/record")
+//    public PatientMedicalRecord createRecord(@RequestBody PatientMedicalRecord mr) {
+//        return recordService.createRecord(mr);
+//    }
+//
+//    @GetMapping("/doc/by-token")
+//    public DocDTO getDocByToken() {
+//        return recordService.getDoctorFromToken();
+//    }
+//
+//    @GetMapping("/doc/by-id/{id}")
+//    public DocDTO getDocById(@PathVariable Long id) {
+//        return recordService.getDoctor(id);
+//    }
+
+    @PostMapping
+    public PatientInfoDTO createPatient(@RequestBody CreatePatientRequest request) {
+        return patientMedicalRecordService.createPatient(request);
     }
- @GetMapping("/doc/{token}")
-    public DocDTO getDoc(@PathVariable String token){
-        return recordService.getDoctorFromToken(token);
- }
- @GetMapping("/doc/{id}")
- public DocDTO getDoc(@PathVariable Long id){
-     return recordService.getDoctor(id);
- }
 
 }

@@ -42,4 +42,6 @@ public class Patient {
     // Quan hệ 1-N: Một Patient "Has" nhiều PatientMedicalRecord
     @OneToMany(mappedBy = "patient", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<PatientMedicalRecord> medicalRecords;
+
+    private Long userId;
 }

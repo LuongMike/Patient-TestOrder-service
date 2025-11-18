@@ -18,6 +18,11 @@ public class PatientInfoDTO {
     private String phoneNumber;
     private Gender gender;
     private String address;
+    private Long userId;
+
+    //them ten xet nghiem, progress(vi muon xoa thì progress phai done)
+
+
 
     public static PatientInfoDTO fromPatient(Patient patient){
         if (patient == null){
@@ -30,6 +35,7 @@ public class PatientInfoDTO {
                 .phoneNumber(patient.getPhoneNumber())
                 .gender(patient.getGender())
                 .address(patient.getAddress())
+
                 .build();
     }
 }

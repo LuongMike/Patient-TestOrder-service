@@ -40,6 +40,7 @@ public class FeignConfig {
      * - Nếu token chỉ là JWT thô → tự thêm "Bearer "
      */
     private String normalizeToken(String token) {
+        System.out.println("token bắt tại feign config này:" +token);
         if (token.toLowerCase().startsWith("bearer ")) {
             return token;
         }

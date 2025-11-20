@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class MedicalRecordLogService {
+public class PatientLogService {
     private final MedicalRecordAccessLogRepository logRepository;
 
     public void logAccess(ActionType actionType, PatientMedicalRecord record){

@@ -13,6 +13,5 @@ public interface IamClient {
 
     @PostMapping("/register")
     UserResponse createUser(@RequestBody UserRequest request);
-    @PostMapping
-    User AOT();
+
 }

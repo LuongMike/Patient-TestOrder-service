@@ -3,8 +3,8 @@ package com.team4.patientservice.controller;
 import com.team4.patientservice.dto.DocDTO;
 import com.team4.patientservice.dto.PatientInfoDTO;
 import com.team4.patientservice.dto.PatientMedicalRecordDetailDTO;
+import com.team4.patientservice.dto.PatientMedicalRecordUpdateRequest;
 import com.team4.patientservice.dto.PatientRecordListDTO;
-import com.team4.patientservice.dto.request.CreatePatientRequest;
 import com.team4.patientservice.model.PatientMedicalRecord;
 import com.team4.patientservice.service.PatientMedicalRecordService;
 import com.team4.patientservice.token.TokenContextHolder;
@@ -62,24 +62,35 @@ public class PatientMedicalRecordController {
         return ResponseEntity.ok(recordDetailDTO);
     }
 
-//    @PostMapping("/record")
-//    public PatientMedicalRecord createRecord(@RequestBody PatientMedicalRecord mr) {
-//        return recordService.createRecord(mr);
-//    }
-//
-//    @GetMapping("/doc/by-token")
-//    public DocDTO getDocByToken() {
-//        return recordService.getDoctorFromToken();
-//    }
-//
-//    @GetMapping("/doc/by-id/{id}")
-//    public DocDTO getDocById(@PathVariable Long id) {
-//        return recordService.getDoctor(id);
-//    }
+    @PatchMapping("/{recordId}")
+    public ResponseEntity<PatientMedicalRecord> updateRecord(
+            @PathVariable Long recordId,
+            @RequestBody PatientMedicalRecordUpdateRequest request) {
 
-    @PostMapping
-    public PatientInfoDTO createPatient(@RequestBody CreatePatientRequest request) {
-        return patientMedicalRecordService.createPatient(request);
+        PatientMedicalRecord updated = recordService.updateRecord(recordId, request);
+        return ResponseEntity.ok(updated);
     }
 
+    @DeleteMapping("/{recordId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> deleteRecord(
+            @PathVariable Long recordId,
+            @RequestParam(defaultValue = "false") boolean confirm,
+            @RequestParam(defaultValue = "true") boolean softDelete) {
+
+        if (!confirm) {
+            return ResponseEntity.badRequest().body("Deletion not confirmed. Please confirm irreversible action.");
+        }
+
+        try {
+            recordService.deleteRecord(recordId, softDelete);
+            return ResponseEntity.ok("Patient medical record deleted successfully.");
+        } catch (jakarta.persistence.EntityNotFoundException e){
+            return ResponseEntity.notFound().build();
+        } catch (IllegalStateException e){
+            return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).body(e.getMessage());
+        } catch (Exception e){
+            return ResponseEntity.status(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to delete patient medical record.");
+        }
+    }
 }

@@ -4,8 +4,10 @@ import com.team4.patientservice.dto.PatientMedicalRecordDetailDTO;
 import com.team4.patientservice.dto.PatientMedicalRecordUpdateRequest;
 import com.team4.patientservice.dto.PatientRecordListDTO;
 import com.team4.patientservice.model.ActionType;
+import com.team4.patientservice.model.Patient;
 import com.team4.patientservice.model.PatientMedicalRecord;
 import com.team4.patientservice.repository.PatientMedicalRecordRepository;
+import com.team4.patientservice.repository.PatientRepository;
 import com.team4.patientservice.specification.PatientMedicalRecordSpecification;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,8 @@ public class PatientMedicalRecordService {
     private final PatientMedicalRecordRepository recordRepository;
     private final PatientMedicalRecordSpecification specBuilder;
     private final MedicalRecordLogService logService;
+    private final IamClient iam;
+    private final PatientRepository patientRepository;
 
     /**
      * 3.4.1.4 View All Patient Medical Records
@@ -61,7 +65,7 @@ public class PatientMedicalRecordService {
     }
 
     @Transactional
-    public PatientMedicalRecordDetailDTO getRecordById(Long recordId){
+    public PatientMedicalRecordDetailDTO getRecordById(Long recordId) {
         PatientMedicalRecord record = recordRepository.findById(recordId)
                 .orElseThrow(() -> new EntityNotFoundException("Not found record of patient"));
 

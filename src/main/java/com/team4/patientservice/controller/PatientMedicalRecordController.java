@@ -1,10 +1,13 @@
 package com.team4.patientservice.controller;
 
+import com.team4.patientservice.dto.DocDTO;
+import com.team4.patientservice.dto.PatientInfoDTO;
 import com.team4.patientservice.dto.PatientMedicalRecordDetailDTO;
 import com.team4.patientservice.dto.PatientMedicalRecordUpdateRequest;
 import com.team4.patientservice.dto.PatientRecordListDTO;
 import com.team4.patientservice.model.PatientMedicalRecord;
 import com.team4.patientservice.service.PatientMedicalRecordService;
+import com.team4.patientservice.token.TokenContextHolder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -22,14 +25,16 @@ import java.time.LocalDate;
 public class PatientMedicalRecordController {
 
     private final PatientMedicalRecordService recordService;
+    private final PatientMedicalRecordService patientMedicalRecordService;
 
+    private final
     /**
      * 3.4.1.4 View All Patient Medical Records
      * API này đáp ứng tất cả các yêu cầu: paginated, search, filter.
      */
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'SUPERVISOR')")
-    public ResponseEntity<Page<PatientRecordListDTO>> getAllPatientMedicalRecords(
+    ResponseEntity<Page<PatientRecordListDTO>> getAllPatientMedicalRecords(
             @PageableDefault(size = 20, sort = "recordDate") Pageable pageable,
 
             @RequestParam(required = false) String search,
@@ -52,7 +57,7 @@ public class PatientMedicalRecordController {
 
     @GetMapping("/{recordId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'SUPERVISOR')")
-    public ResponseEntity<PatientMedicalRecordDetailDTO> getPatientMedicalRecordById(@PathVariable Long recordId){
+    public ResponseEntity<PatientMedicalRecordDetailDTO> getPatientMedicalRecordById(@PathVariable Long recordId) {
         PatientMedicalRecordDetailDTO recordDetailDTO = recordService.getRecordById(recordId);
         return ResponseEntity.ok(recordDetailDTO);
     }

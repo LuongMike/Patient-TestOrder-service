@@ -85,5 +85,12 @@ public class PatientMedicalRecordSpecification {
         return (root, query, criteriaBuilder) -> criteriaBuilder.between(root.get("recordDate"),start,end);
     }
 
+    /**
+     * Exclude archived (soft-deleted) records from default queries
+     */
+    public Specification<PatientMedicalRecord> notArchived(){
+        return (root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("archived"), false);
+    }
+
 
 }

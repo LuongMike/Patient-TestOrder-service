@@ -50,6 +50,11 @@ public class PatientMedicalRecord {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(nullable = false)
+    private boolean archived = false;
+
+    @Column
+    private LocalDateTime archivedAt;
     // Quan hệ N-1: Nhiều Record thuộc về một Patient
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "patient_id", nullable = false) // Đây là PatientID (FK)

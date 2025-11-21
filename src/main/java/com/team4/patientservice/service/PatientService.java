@@ -1,9 +1,8 @@
 package com.team4.patientservice.service;
 
-import com.team4.patientservice.clients.IamClient;
-import com.team4.patientservice.dto.*;
-import com.team4.patientservice.dto.request.CreatePatientRequest;
-import com.team4.patientservice.dto.response.UserResponse;
+import com.team4.patientservice.dto.PatientMedicalRecordDetailDTO;
+import com.team4.patientservice.dto.PatientMedicalRecordUpdateRequest;
+import com.team4.patientservice.dto.PatientRecordListDTO;
 import com.team4.patientservice.model.ActionType;
 import com.team4.patientservice.model.Patient;
 import com.team4.patientservice.model.PatientMedicalRecord;
@@ -19,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -44,11 +44,12 @@ public class PatientService {
             LocalDate endDate) {
 
 
-        Specification<PatientMedicalRecord> spec = specBuilder.searchBy(search)
-                .and(specBuilder.testTypeIs(testType))
-                .and(specBuilder.instrumentIs(instrument))
-                .and(specBuilder.visitDateIs(visitDate))
-                .and(specBuilder.dateRange(startDate, endDate));
+        Specification<PatientMedicalRecord> spec = specBuilder.notArchived()
+            .and(specBuilder.searchBy(search))
+            .and(specBuilder.testTypeIs(testType))
+            .and(specBuilder.instrumentIs(instrument))
+            .and(specBuilder.visitDateIs(visitDate))
+            .and(specBuilder.dateRange(startDate, endDate));
         // ======================================
 
         // Thực thi query
@@ -83,114 +84,71 @@ public class PatientService {
                 .build();
     }
 
-//    public PatientMedicalRecord createRecord(PatientMedicalRecord mr) {
-//        // 1 Lấy token hiện tại từ request
-//        String token = TokenContextHolder.getToken();
-//
-//        // 2 Lấy thông tin user từ IAM service
-//        UserDTO user = iam.getUserByToken(token);
-//
-//        if (user == null) {
-//            throw new ResponseStatusException(
-//                    HttpStatus.UNAUTHORIZED,
-//                    "Không tìm thấy user từ token"
-//            );
-//        }
-//
-//        // 3 Check user có role DOCTOR hay không
-//        if (!user.getRoles().contains("DOCTOR")) {
-//            throw new ResponseStatusException(
-//                    HttpStatus.FORBIDDEN,
-//                    "Bạn không có quyền DOCTOR để tạo record"
-//            );
-//        }
-//
-//        // 4 Tạo record mới
-//        PatientMedicalRecord newmr = new PatientMedicalRecord();
-//        newmr.setRecordDate(mr.getRecordDate());
-//        newmr.setDiagnosis(mr.getDiagnosis());
-//        newmr.setTestType(mr.getTestType());
-//        newmr.setInstrumentUsed(mr.getInstrumentUsed());
-//        newmr.setTestResultsAndInterpretation(mr.getTestResultsAndInterpretation());
-//        newmr.setReagentBatchLot(mr.getReagentBatchLot());
-//        newmr.setErrorsOrWarnings(mr.getErrorsOrWarnings());
-//        newmr.setNotes(mr.getNotes());
-//
-//        //  Quan trọng: doctorId = userId từ JWT token
-//        newmr.setDoctorId(user.getId());
-//
-//        newmr.setPatient(mr.getPatient());
-//
-//        return recordRepository.save(newmr);
-//
-//    }
-//
-//    public DocDTO getDoctor(Long id) {
-//        DocDTO doctor = iam.getDocById(id);
-//
-//        if (doctor != null) {
-//            System.out.println("Lấy doctor thành công: {}" + doctor);
-//        } else {
-//            System.out.println("ko dc");
-//            ;
-//        }
-//        return doctor;
-//    }
-//
-//    public DocDTO getDoctorFromToken() {
-//        try {
-//            String token = TokenContextHolder.getToken();
-//            return iam.getDocByToken(token);
-//
-//        } catch (FeignException.Unauthorized ex) {
-//            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token không hợp lệ", ex);
-//
-//        } catch (FeignException ex) {
-//            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Lỗi IAM server", ex);
-//        }
-//    }
-//    public void checkDoctorRole() {
-//        String token = TokenContextHolder.getToken();
-//        UserDTO user = iam.getUserByToken(token);
-//
-//        if (!user.getRoles().contains("DOCTOR")) {
-//            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "User không có role DOCTOR");
-//        }
-//    }
+    public PatientMedicalRecord updateRecord(Long recordId, PatientMedicalRecordUpdateRequest request) {
+        // Tìm record hiện tại
+        PatientMedicalRecord record = recordRepository.findById(recordId)
+                .orElseThrow(() -> new RuntimeException("Medical record not found"));
 
+        // Chỉ cập nhật các field được phép
+        if (request.getDiagnosis() != null)
+            record.setDiagnosis(request.getDiagnosis());
+        if (request.getTestType() != null)
+            record.setTestType(request.getTestType());
+        if (request.getInstrumentUsed() != null)
+            record.setInstrumentUsed(request.getInstrumentUsed());
+        if (request.getTestResultsAndInterpretation() != null)
+            record.setTestResultsAndInterpretation(request.getTestResultsAndInterpretation());
+        if (request.getReagentBatchLot() != null)
+            record.setReagentBatchLot(request.getReagentBatchLot());
+        if (request.getErrorsOrWarnings() != null)
+            record.setErrorsOrWarnings(request.getErrorsOrWarnings());
+        if (request.getNotes() != null)
+            record.setNotes(request.getNotes());
+        if (request.getRecordDate() != null)
+            record.setRecordDate(request.getRecordDate());
+        if (request.getDoctorId() != null)
+            record.setDoctorId(request.getDoctorId());
 
-    public PatientInfoDTO createPatient(CreatePatientRequest request) {
-
-        // --- B1: Lưu patient trước ---
-        Patient patient = new Patient();
-        patient.setFullName(request.getFullName());
-        patient.setDateOfBirth(request.getDateOfBirth());
-        patient.setPhoneNumber(request.getPhoneNumber());
-        patient.setGender(request.getGender());
-        patient.setAddress(request.getAddress());
-        patient = patientRepository.save(patient);
-
-
-
-        // --- B2: Gọi IAM-Service tạo User ---
-        UserResponse userResponse = iam.createUser(request.getUserRequest());
-
-        // --- B3: Gán userId trả về cho patient ---
-        patient.setUserId(userResponse.getId());
-        patientRepository.save(patient);
-
-        // --- B4: Tạo DTO trả ra ---
-        return PatientInfoDTO.builder()
-                .patientId(patient.getPatientId())
-                .fullName(patient.getFullName())
-                .dateOfBirth(patient.getDateOfBirth())
-                .phoneNumber(patient.getPhoneNumber())
-
-                .gender(patient.getGender())
-                .address(patient.getAddress())
-                .userId(patient.getUserId())
-                .build();
-
+        // Lưu lại record đã update
+        return recordRepository.save(record);
     }
 
+    @Transactional
+    public void deleteRecord(Long recordId, boolean softDelete){
+        PatientMedicalRecord record = recordRepository.findById(recordId)
+                .orElseThrow(() -> new EntityNotFoundException("Medical record not found"));
+
+        // Prevent deletion if record is linked to pending test orders
+        if (hasLinkedPendingTestOrders(record)){
+            throw new IllegalStateException("Cannot delete medical record linked to pending test orders");
+        }
+
+        // Log deletion action BEFORE removing/archiving the record
+        logService.logAccess(ActionType.DELETE, record);
+
+        if (softDelete){
+            record.setArchived(true);
+            record.setArchivedAt(LocalDateTime.now());
+            recordRepository.save(record);
+        } else {
+            recordRepository.delete(record);
+        }
+    }
+
+    /**
+     * Placeholder for checking linked pending test orders.
+     * Currently always returns false.
+     * TODO: integrate with Test Order service / repository to enforce this rule.
+     */
+    private final TestOrderServiceClient testOrderServiceClient;
+
+    private boolean hasLinkedPendingTestOrders(PatientMedicalRecord record){
+        Long recordId = record.getRecordId();
+        try {
+            return testOrderServiceClient.hasPendingOrOngoingOrders(recordId);
+        } catch (IllegalStateException e){
+            // Prevent deletion if we cannot verify linked orders to avoid accidental data loss
+            throw new IllegalStateException("Cannot verify linked test orders: " + e.getMessage());
+        }
+    }
 }

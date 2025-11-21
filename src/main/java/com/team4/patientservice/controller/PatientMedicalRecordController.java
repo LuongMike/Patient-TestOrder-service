@@ -1,13 +1,11 @@
 package com.team4.patientservice.controller;
 
-import com.team4.patientservice.dto.DocDTO;
 import com.team4.patientservice.dto.PatientInfoDTO;
 import com.team4.patientservice.dto.PatientMedicalRecordDetailDTO;
 import com.team4.patientservice.dto.PatientMedicalRecordUpdateRequest;
 import com.team4.patientservice.dto.PatientRecordListDTO;
-import com.team4.patientservice.model.PatientMedicalRecord;
-import com.team4.patientservice.service.PatientMedicalRecordService;
-import com.team4.patientservice.token.TokenContextHolder;
+import com.team4.patientservice.dto.request.CreatePatientRequest;
+import com.team4.patientservice.service.PatientService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -24,8 +22,8 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 public class PatientMedicalRecordController {
 
-    private final PatientMedicalRecordService recordService;
-    private final PatientMedicalRecordService patientMedicalRecordService;
+    private final PatientService recordService;
+
 
     private final
     /**
@@ -67,8 +65,9 @@ public class PatientMedicalRecordController {
             @PathVariable Long recordId,
             @RequestBody PatientMedicalRecordUpdateRequest request) {
 
-        PatientMedicalRecord updated = recordService.updateRecord(recordId, request);
-        return ResponseEntity.ok(updated);
+    @PostMapping
+    public PatientInfoDTO createPatient(@RequestBody CreatePatientRequest request) {
+        return recordService.createPatient(request);
     }
 
     @DeleteMapping("/{recordId}")

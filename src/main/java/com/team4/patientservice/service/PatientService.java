@@ -22,11 +22,11 @@ import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
-public class PatientMedicalRecordService {
+public class PatientService {
 
     private final PatientMedicalRecordRepository recordRepository;
     private final PatientMedicalRecordSpecification specBuilder;
-    private final MedicalRecordLogService logService;
+    private final PatientLogService logService;
     private final IamClient iam;
     private final PatientRepository patientRepository;
 

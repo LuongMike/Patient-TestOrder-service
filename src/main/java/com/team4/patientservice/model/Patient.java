@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -28,10 +29,10 @@ public class Patient {
     @Column(unique = true)
     private String phoneNumber;
 
-    @Column(nullable = false)
+    @Column(unique = true)
     private String email;
 
-    private Long userId; //Link IAM
+    private Long userId;
 
     @Enumerated(EnumType.STRING)
     private Gender gender;

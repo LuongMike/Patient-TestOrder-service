@@ -24,8 +24,7 @@ public class UserRequest {
     private String password;
     private String confirmPassword;
     @Setter
-    @JsonIgnore
-    private String roleName;
+    private String roleName = "PATIENT";
 
 
 }

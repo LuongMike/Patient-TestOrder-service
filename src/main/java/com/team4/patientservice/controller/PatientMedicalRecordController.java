@@ -1,10 +1,10 @@
 package com.team4.patientservice.controller;
 
-import com.team4.patientservice.dto.PatientInfoDTO;
 import com.team4.patientservice.dto.PatientMedicalRecordDetailDTO;
+import com.team4.patientservice.dto.PatientMedicalRecordUpdateRequest;
 import com.team4.patientservice.dto.PatientRecordListDTO;
-import com.team4.patientservice.dto.request.CreatePatientRequest;
-import com.team4.patientservice.service.PatientService;
+import com.team4.patientservice.model.PatientMedicalRecord;
+import com.team4.patientservice.service.PatientMedicalRecordService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -21,17 +21,15 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 public class PatientMedicalRecordController {
 
-    private final PatientService recordService;
+    private final PatientMedicalRecordService recordService;
 
-
-    private final
     /**
      * 3.4.1.4 View All Patient Medical Records
      * API này đáp ứng tất cả các yêu cầu: paginated, search, filter.
      */
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'SUPERVISOR')")
-    ResponseEntity<Page<PatientRecordListDTO>> getAllPatientMedicalRecords(
+    public ResponseEntity<Page<PatientRecordListDTO>> getAllPatientMedicalRecords(
             @PageableDefault(size = 20, sort = "recordDate") Pageable pageable,
 
             @RequestParam(required = false) String search,
@@ -54,29 +52,40 @@ public class PatientMedicalRecordController {
 
     @GetMapping("/{recordId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'SUPERVISOR')")
-    public ResponseEntity<PatientMedicalRecordDetailDTO> getPatientMedicalRecordById(@PathVariable Long recordId) {
+    public ResponseEntity<PatientMedicalRecordDetailDTO> getPatientMedicalRecordById(@PathVariable Long recordId){
         PatientMedicalRecordDetailDTO recordDetailDTO = recordService.getRecordById(recordId);
         return ResponseEntity.ok(recordDetailDTO);
     }
 
-//    @PostMapping("/record")
-//    public PatientMedicalRecord createRecord(@RequestBody PatientMedicalRecord mr) {
-//        return recordService.createRecord(mr);
-//    }
-//
-//    @GetMapping("/doc/by-token")
-//    public DocDTO getDocByToken() {
-//        return recordService.getDoctorFromToken();
-//    }
-//
-//    @GetMapping("/doc/by-id/{id}")
-//    public DocDTO getDocById(@PathVariable Long id) {
-//        return recordService.getDoctor(id);
-//    }
+    @PatchMapping("/{recordId}")
+    public ResponseEntity<PatientMedicalRecord> updateRecord(
+            @PathVariable Long recordId,
+            @RequestBody PatientMedicalRecordUpdateRequest request) {
 
-    @PostMapping
-    public PatientInfoDTO createPatient(@RequestBody CreatePatientRequest request) {
-        return recordService.createPatient(request);
+        PatientMedicalRecord updated = recordService.updateRecord(recordId, request);
+        return ResponseEntity.ok(updated);
     }
 
+    @DeleteMapping("/{recordId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> deleteRecord(
+            @PathVariable Long recordId,
+            @RequestParam(defaultValue = "false") boolean confirm,
+            @RequestParam(defaultValue = "true") boolean softDelete) {
+
+        if (!confirm) {
+            return ResponseEntity.badRequest().body("Deletion not confirmed. Please confirm irreversible action.");
+        }
+
+        try {
+            recordService.deleteRecord(recordId, softDelete);
+            return ResponseEntity.ok("Patient medical record deleted successfully.");
+        } catch (jakarta.persistence.EntityNotFoundException e){
+            return ResponseEntity.notFound().build();
+        } catch (IllegalStateException e){
+            return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).body(e.getMessage());
+        } catch (Exception e){
+            return ResponseEntity.status(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to delete patient medical record.");
+        }
+    }
 }

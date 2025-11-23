@@ -5,7 +5,6 @@ import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -24,10 +23,15 @@ public class Patient {
     private String fullName;
 
     @Column(nullable = false)
-    private LocalDate dateOfBirth;
+    private LocalDateTime dateOfBirth;
 
     @Column(unique = true)
     private String phoneNumber;
+
+    @Column(nullable = false)
+    private String email;
+
+    private Long userId; //Link IAM
 
     @Enumerated(EnumType.STRING)
     private Gender gender;
@@ -39,7 +43,11 @@ public class Patient {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    // Quan hệ 1-N: Một Patient "Has" nhiều PatientMedicalRecord
+    // Rela 1-N: 1 Patient "Has" N TestOrder
     @OneToMany(mappedBy = "patient", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<PatientMedicalRecord> medicalRecords;
+    private List<TestOrder> testOrders;
+
+    // Add relationship 1-N with Log
+    @OneToMany(mappedBy = "patient", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<PatientAccessLog> accessLogs;
 }

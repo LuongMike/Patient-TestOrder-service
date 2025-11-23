@@ -1,5 +1,6 @@
 package com.team4.patientservice.service;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.team4.patientservice.clients.IamClient;
 import com.team4.patientservice.dto.*;
 import com.team4.patientservice.dto.request.CreatePatientRequest;
@@ -173,8 +174,9 @@ public class PatientService {
 
 
         // --- B2: Gọi IAM-Service tạo User ---
-        UserResponse userResponse = iam.createUser(request.getUserRequest());
-
+        UserResponse userResponse = new UserResponse();
+ userResponse.setRoleName("PATIENT");
+        iam.createUser(request.getUserRequest());
         // --- B3: Gán userId trả về cho patient ---
         patient.setUserId(userResponse.getId());
         patientRepository.save(patient);

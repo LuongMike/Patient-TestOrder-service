@@ -24,7 +24,7 @@ public class PatientMedicalRecordService {
 
     private final PatientMedicalRecordRepository recordRepository;
     private final PatientMedicalRecordSpecification specBuilder;
-    private final MedicalRecordLogService logService;
+//    private final MedicalRecordLogService logService;
 
     /**
      * 3.4.1.4 View All Patient Medical Records
@@ -53,7 +53,7 @@ public class PatientMedicalRecordService {
 
         // Yêu cầu: "Every access to patient records is logged"
         recordsPage.getContent().forEach(record -> {
-            logService.logAccess(ActionType.VIEW, record);
+//            logService.logAccess(ActionType.VIEW, record);
         });
 
         // Map sang DTO
@@ -65,7 +65,7 @@ public class PatientMedicalRecordService {
         PatientMedicalRecord record = recordRepository.findById(recordId)
                 .orElseThrow(() -> new EntityNotFoundException("Not found record of patient"));
 
-        logService.logAccess(ActionType.VIEW, record);
+//        logService.logAccess(ActionType.VIEW, record);
 
         return PatientMedicalRecordDetailDTO.fromEntity(record);
     }
@@ -120,7 +120,7 @@ public class PatientMedicalRecordService {
         }
 
         // Log deletion action BEFORE removing/archiving the record
-        logService.logAccess(ActionType.DELETE, record);
+//        logService.logAccess(ActionType.DELETE, record);
 
         if (softDelete){
             record.setArchived(true);

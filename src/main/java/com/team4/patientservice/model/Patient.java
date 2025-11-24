@@ -1,5 +1,6 @@
 package com.team4.patientservice.model;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -50,5 +51,6 @@ public class Patient {
 
     // Add relationship 1-N with Log
     @OneToMany(mappedBy = "patient", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonManagedReference
     private List<PatientAccessLog> accessLogs;
 }

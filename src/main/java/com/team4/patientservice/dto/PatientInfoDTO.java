@@ -18,6 +18,7 @@ public class PatientInfoDTO {
     private String phoneNumber;
     private Gender gender;
     private String address;
+    private String email;
     private Long userId;
 
     //them ten xet nghiem, progress(vi muon xoa thì progress phai done)

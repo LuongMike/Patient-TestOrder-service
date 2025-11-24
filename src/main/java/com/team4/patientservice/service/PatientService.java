@@ -169,6 +169,7 @@ public class PatientService {
         patient.setPhoneNumber(request.getPhoneNumber());
         patient.setGender(request.getGender());
         patient.setAddress(request.getAddress());
+        patient.setEmail(request.getEmail());
         patient = patientRepository.save(patient);
 
 
@@ -187,7 +188,7 @@ public class PatientService {
                 .fullName(patient.getFullName())
                 .dateOfBirth(patient.getDateOfBirth())
                 .phoneNumber(patient.getPhoneNumber())
-
+                .email(patient.getEmail())
                 .gender(patient.getGender())
                 .address(patient.getAddress())
                 .userId(patient.getUserId())

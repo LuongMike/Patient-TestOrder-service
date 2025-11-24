@@ -16,7 +16,6 @@ public class UserRequest {
     private String fullName;
     private String email;
     private String phoneNumber;
-    private String identifyNumber;
     private Gender gender;
     private Integer age;
     private String address;

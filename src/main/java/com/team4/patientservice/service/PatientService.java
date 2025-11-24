@@ -3,8 +3,10 @@ package com.team4.patientservice.service;
 import com.team4.patientservice.dto.PatientDetailDTO;
 import com.team4.patientservice.dto.PatientRecordListDTO;
 import com.team4.patientservice.dto.TestOrderHistoryDTO;
+import com.team4.patientservice.dto.request.PatientUpdateRequest;
 import com.team4.patientservice.model.ActionType;
 import com.team4.patientservice.model.Patient;
+import com.team4.patientservice.model.PatientAccessLog;
 import com.team4.patientservice.model.TestOrder;
 import com.team4.patientservice.repository.PatientRepository;
 import com.team4.patientservice.specification.PatientSpecification;
@@ -178,6 +180,49 @@ public class PatientService {
 //        // Lưu lại record đã update
 //        return recordRepository.save(record);
 //    }
+
+    public Patient updatePatient(Long patientId, PatientUpdateRequest request) {
+        // Tìm patient cần update
+        Patient patient = patientRepository.findById(patientId)
+                .orElseThrow(() -> new RuntimeException("Patient not found"));
+
+
+
+
+        // Update các field nếu request có truyền vào (not null)
+        if (request.getFullName() != null)
+            patient.setFullName(request.getFullName());
+
+        if (request.getDateOfBirth() != null)
+            patient.setDateOfBirth(request.getDateOfBirth());
+
+        if (request.getPhoneNumber() != null)
+            patient.setPhoneNumber(request.getPhoneNumber());
+
+        if (request.getEmail() != null)
+            patient.setEmail(request.getEmail());
+
+        if (request.getUserId() != null)
+            patient.setUserId(request.getUserId());
+
+        if (request.getGender() != null)
+            patient.setGender(request.getGender());
+
+        if (request.getAddress() != null)
+            patient.setAddress(request.getAddress());
+
+        // createdAt không được update vì có updatable = false
+
+        auditLogService.logPatientAccess(patient, ActionType.UPDATE);
+
+
+
+        return patientRepository.save(patient);
+
+
+    }
+
+
 
 //    @Transactional
 //    public void deleteRecord(Long recordId, boolean softDelete){

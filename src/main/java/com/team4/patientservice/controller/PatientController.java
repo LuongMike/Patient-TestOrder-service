@@ -2,6 +2,8 @@ package com.team4.patientservice.controller;
 
 import com.team4.patientservice.dto.PatientDetailDTO;
 import com.team4.patientservice.dto.PatientRecordListDTO;
+import com.team4.patientservice.dto.request.PatientUpdateRequest;
+import com.team4.patientservice.model.Patient;
 import com.team4.patientservice.service.PatientService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -38,6 +40,15 @@ public class PatientController {
         return ResponseEntity.ok(patientService.getPatientDetail(id));
     }
 
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<Patient> updatePatient(
+            @PathVariable Long id,
+            @RequestBody PatientUpdateRequest request
+    ) {
+        return ResponseEntity.ok(patientService.updatePatient(id, request));
+    }
+
     // API 3: Delete patient medical record (Admin only)
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
@@ -61,6 +72,7 @@ public class PatientController {
             return ResponseEntity.status(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to delete patient medical record.");
         }
     }
+
 
 //    @PatchMapping("/{recordId}")
 //    public ResponseEntity<PatientMedicalRecord> updateRecord(

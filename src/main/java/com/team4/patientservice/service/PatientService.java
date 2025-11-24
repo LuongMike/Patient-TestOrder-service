@@ -29,6 +29,7 @@ public class PatientService {
     private final PatientRepository patientRepository;
     private final PatientSpecification patientSpec;
     private final AuditLogService auditLogService;
+    private final TestOrderServiceClient testOrderServiceClient;
 
     /**
      * 3.4.1.4 View All Patient Medical Records
@@ -106,6 +107,47 @@ public class PatientService {
                 .userId(patient.getUserId())
                 .history(history)
                 .build();
+    }
+
+    @Transactional
+    public void deletePatient(Long recordId, boolean softDelete){
+        Patient patient = patientRepository.findById(recordId)
+                .orElseThrow(() -> new EntityNotFoundException("Not found patient id: " + recordId));
+
+        // Prevent deletion if patient has pending/ongoing test orders
+        try {
+            if (testOrderServiceClient.hasPendingOrOngoingOrders(recordId)){
+                throw new IllegalStateException("Cannot delete patient linked to pending or ongoing test orders");
+            }
+        } catch (IllegalStateException e){
+            // Propagate service-level failures as conflict to avoid accidental deletion
+            throw new IllegalStateException(e.getMessage(), e);
+        }
+
+        // Log deletion action BEFORE removing/archiving the record
+        auditLogService.logPatientAccess(patient, ActionType.DELETE);
+
+        if (softDelete){
+            patient.setArchived(true);
+            patient.setArchivedAt(LocalDateTime.now());
+            Long currentUser = getCurrentUserId();
+            patient.setArchivedBy(currentUser);
+            patientRepository.save(patient);
+        } else {
+            patientRepository.delete(patient);
+        }
+    }
+
+    private Long getCurrentUserId(){
+        try {
+            Object principal = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+            if (principal instanceof org.springframework.security.oauth2.jwt.Jwt jwt){
+                return Long.parseLong(jwt.getSubject());
+            }
+        } catch (Exception e){
+            // ignore and return null
+        }
+        return null;
     }
 
 //    public PatientMedicalRecord updateRecord(Long recordId, PatientMedicalRecordUpdateRequest request) {

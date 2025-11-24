@@ -44,6 +44,13 @@ public class Patient {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(nullable = false)
+    private boolean archived = false;
+
+    private LocalDateTime archivedAt;
+
+    private Long archivedBy;
+
     // Rela 1-N: 1 Patient "Has" N TestOrder
     @OneToMany(mappedBy = "patient", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<TestOrder> testOrders;

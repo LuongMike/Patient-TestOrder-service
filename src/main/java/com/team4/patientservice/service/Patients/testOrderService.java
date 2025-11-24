@@ -3,6 +3,7 @@ package com.team4.patientservice.service.Patients;
 import com.team4.patientservice.dto.patients.request.TestOrderRequest;
 import com.team4.patientservice.dto.patients.request.updateTestOrderRequest;
 import com.team4.patientservice.dto.patients.response.TestResultDetailDTO;
+import com.team4.patientservice.dto.patients.response.FlaggingResponse;
 import com.team4.patientservice.dto.patients.response.testOrderResponse;
 import com.team4.patientservice.dto.user.response.userResponse;
 import com.team4.patientservice.model.FlaggingSet;
@@ -386,8 +387,30 @@ public class testOrderService {
                 actorId);
     }
 
-    public List<FlaggingSet> getAllFlagging(){
+    public List<FlaggingResponse> getAllFlagging(){
         List<FlaggingSet> list = flaggingSetRepository.findAll();
-        return list;
+        List<FlaggingResponse> listResponse = new ArrayList<>();
+        for(FlaggingSet listFlag : list){
+            FlaggingResponse newFlagingResponse = mapFlagging(listFlag);
+            listResponse.add(newFlagingResponse);
+        }
+        return listResponse;
+    }
+
+    private FlaggingResponse mapFlagging(FlaggingSet flaggingSet){
+        return FlaggingResponse.builder()
+                .parameterId(flaggingSet.getParameterId())
+                .code(flaggingSet.getCode())
+                .dataType(flaggingSet.getDataType())
+                .description(flaggingSet.getDescription())
+                .unit(flaggingSet.getUnit())
+                .testing_machine(flaggingSet.getTesting_machine())
+                .rangeHighFemale(flaggingSet.getRangeHighFemale())
+                .rangeLowFemale(flaggingSet.getRangeLowFemale())
+                .rangeHighMale(flaggingSet.getRangeHighMale())
+                .rangeLowMale(flaggingSet.getRangeLowMale())
+                .isActive(flaggingSet.getIsActive())
+                .name(flaggingSet.getName())
+                .build();
     }
 }

@@ -7,32 +7,28 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "medical_record_access_log")
+@Table(name = "patient_access_logs")
 @Getter
 @Setter
-@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class MedicalRecordAccessLog {
+@Builder
+public class PatientAccessLog {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "log_id")
     private Long logId;
 
+    @Column(nullable = false)
+    private Long accessedBy; //Userid from IAM
+
     @CreationTimestamp
-    @Column(nullable = false, updatable = false)
     private LocalDateTime accessedAt;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     private ActionType actionType;
 
-    @Column(nullable = false)
-    private Long accessedBy; //AccessedBy (UserID to IAM Service)
-
-    // Quan hệ N-1: Nhiều Log thuộc về một Record
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "record_id", nullable = false) // Đây là RecordID (FK)
-    private PatientMedicalRecord patientMedicalRecord;
+    @JoinColumn(name = "patient_id", nullable = false)
+    private Patient patient;
 }

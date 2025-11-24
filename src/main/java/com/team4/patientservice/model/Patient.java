@@ -29,15 +29,18 @@ public class Patient {
     @Column(unique = true)
     private String phoneNumber;
 
+    @Column(unique = true, nullable = false)
+    private String email;
+
     @Enumerated(EnumType.STRING)
     private Gender gender;
 
     @Column
     private String address;
 
-    @CreationTimestamp
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+//    @CreationTimestamp
+//    @Column(nullable = false, updatable = false)
+//    private LocalDateTime createdAt;
 
     // Quan hệ 1-N: Một Patient "Has" nhiều PatientMedicalRecord
     @OneToMany(mappedBy = "patient", cascade = CascadeType.ALL, fetch = FetchType.LAZY)

@@ -3,7 +3,7 @@ package com.team4.patientservice.controller;
 import com.team4.patientservice.dto.patients.request.TestOrderRequest;
 import com.team4.patientservice.dto.patients.request.updateTestOrderRequest;
 import com.team4.patientservice.dto.patients.response.testOrderResponse;
-import com.team4.patientservice.model.FlaggingSet;
+import com.team4.patientservice.dto.patients.response.FlaggingResponse;
 import com.team4.patientservice.model.enumEntity.OrderStatus;
 import com.team4.patientservice.service.Patients.testOrderService;
 import com.team4.patientservice.utils.ApiResponse;
@@ -91,9 +91,9 @@ public class testOrderController {
     }
 
     @GetMapping("/Flagging")
-    public ResponseEntity<ApiResponse<List<FlaggingSet>>> getAllFlagging(){
-        List<FlaggingSet> listFlagging = testOrderService.getAllFlagging();
-        ApiResponse<List<FlaggingSet>> response;
+    public ResponseEntity<ApiResponse<List<FlaggingResponse>>> getAllFlagging(){
+        List<FlaggingResponse> listFlagging = testOrderService.getAllFlagging();
+        ApiResponse<List<FlaggingResponse>> response;
         if(listFlagging.isEmpty()){
             response = new ApiResponse<>(201, "No data", null);
         }else {

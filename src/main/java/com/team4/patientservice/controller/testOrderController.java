@@ -90,7 +90,7 @@ public class testOrderController {
         }
     }
 
-    @GetMapping("Flagging")
+    @GetMapping("/Flagging")
     public ResponseEntity<ApiResponse<List<FlaggingSet>>> getAllFlagging(){
         List<FlaggingSet> listFlagging = testOrderService.getAllFlagging();
         ApiResponse<List<FlaggingSet>> response;

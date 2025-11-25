@@ -1,9 +1,13 @@
 package com.team4.patientservice.service;
 
+import com.team4.patientservice.clients.IamClient;
 import com.team4.patientservice.dto.PatientDetailDTO;
+import com.team4.patientservice.dto.PatientInfoDTO;
 import com.team4.patientservice.dto.PatientRecordListDTO;
 import com.team4.patientservice.dto.TestOrderHistoryDTO;
+import com.team4.patientservice.dto.request.CreatePatientRequest;
 import com.team4.patientservice.dto.request.PatientUpdateRequest;
+import com.team4.patientservice.dto.response.UserResponse;
 import com.team4.patientservice.model.ActionType;
 import com.team4.patientservice.model.Patient;
 import com.team4.patientservice.model.PatientAccessLog;
@@ -32,6 +36,7 @@ public class PatientService {
     private final PatientSpecification patientSpec;
     private final AuditLogService auditLogService;
     private final TestOrderServiceClient testOrderServiceClient;
+    private final IamClient iam;
 
     /**
      * 3.4.1.4 View All Patient Medical Records
@@ -262,4 +267,39 @@ public class PatientService {
 //            throw new IllegalStateException("Cannot verify linked test orders: " + e.getMessage());
 //        }
 //    }
+public PatientInfoDTO createPatient(CreatePatientRequest request) {
+
+    // --- B1: Lưu patient trước ---
+    Patient patient = new Patient();
+    patient.setFullName(request.getFullName());
+    patient.setDateOfBirth(request.getDateOfBirth());
+    patient.setPhoneNumber(request.getPhoneNumber());
+    patient.setGender(request.getGender());
+    patient.setAddress(request.getAddress());
+    patient.setEmail(request.getEmail());
+    patient = patientRepository.save(patient);
+
+
+
+    // --- B2: Gọi IAM-Service tạo User ---
+    UserResponse userResponse = new UserResponse();
+    userResponse.setRoleName("PATIENT");
+    iam.createUser(request.getUserRequest());
+    // --- B3: Gán userId trả về cho patient ---
+    patient.setUserId(userResponse.getId());
+    patientRepository.save(patient);
+
+    // --- B4: Tạo DTO trả ra ---
+    return PatientInfoDTO.builder()
+            .patientId(patient.getPatientId())
+            .fullName(patient.getFullName())
+            .dateOfBirth(patient.getDateOfBirth())
+            .phoneNumber(patient.getPhoneNumber())
+            .email(patient.getEmail())
+            .gender(patient.getGender())
+            .address(patient.getAddress())
+            .userId(patient.getUserId())
+            .build();
+
+}
 }

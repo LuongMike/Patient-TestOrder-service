@@ -1,5 +1,6 @@
 package com.team4.patientservice.model;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -24,13 +25,15 @@ public class Patient {
     private String fullName;
 
     @Column(nullable = false)
-    private LocalDate dateOfBirth;
+    private LocalDateTime dateOfBirth;
 
     @Column(unique = true)
     private String phoneNumber;
 
-    @Column(unique = true, nullable = false)
+    @Column(unique = true)
     private String email;
+
+    private Long userId;
 
     @Enumerated(EnumType.STRING)
     private Gender gender;
@@ -38,13 +41,23 @@ public class Patient {
     @Column
     private String address;
 
-//    @CreationTimestamp
-//    @Column(nullable = false, updatable = false)
-//    private LocalDateTime createdAt;
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt;
 
-    // Quan hệ 1-N: Một Patient "Has" nhiều PatientMedicalRecord
+    @Column(nullable = false)
+    private boolean archived = false;
+
+    private LocalDateTime archivedAt;
+
+    private Long archivedBy;
+
+    // Rela 1-N: 1 Patient "Has" N TestOrder
     @OneToMany(mappedBy = "patient", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<PatientMedicalRecord> medicalRecords;
+    private List<TestOrder> testOrders;
 
-    private Long userId;
+    // Add relationship 1-N with Log
+    @OneToMany(mappedBy = "patient", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonManagedReference
+    private List<PatientAccessLog> accessLogs;
 }

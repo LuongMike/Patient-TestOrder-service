@@ -13,6 +13,8 @@ import java.time.LocalDateTime;
 public class PatientRecordListDTO {
     private Long patientId;
     private String fullName;
-    private LocalDate dateOfBirth;
+    private LocalDateTime dateOfBirth;
+    private String phoneNumber;
+    private String email;
     private LocalDateTime lastTestDate;
 }

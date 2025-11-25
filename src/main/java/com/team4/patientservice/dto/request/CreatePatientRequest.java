@@ -14,7 +14,7 @@ public class CreatePatientRequest {
     private String phoneNumber;
     private Gender gender;
     private String address;
-
-    private UserRequest userRequest;
+    private String email;
+    private UserRequest userRequest = new UserRequest();
 
 }

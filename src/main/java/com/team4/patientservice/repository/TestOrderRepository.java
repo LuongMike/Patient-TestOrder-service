@@ -1,4 +1,4 @@
-package com.team4.patientservice.repository.TestOrder;
+package com.team4.patientservice.repository;
 
 import com.team4.patientservice.model.TestOrder;
 import org.springframework.data.jpa.repository.JpaRepository;

@@ -1,17 +1,16 @@
-package com.team4.patientservice.service.Patients;
+package com.team4.patientservice.service;
 
 import com.team4.patientservice.dto.patients.request.TestOrderRequest;
 import com.team4.patientservice.dto.patients.request.updateTestOrderRequest;
 import com.team4.patientservice.dto.patients.response.FlaggingResponse;
 import com.team4.patientservice.dto.patients.response.testOrderResponse;
-import com.team4.patientservice.dto.user.response.userResponse;
+import com.team4.patientservice.dto.response.UserResponse;
 import com.team4.patientservice.model.*;
-import com.team4.patientservice.model.enumEntity.OrderStatus;
-import com.team4.patientservice.repository.TestOrder.TestOrderRepository;
+import com.team4.patientservice.model.OrderStatus;
+import com.team4.patientservice.repository.TestOrderRepository;
 import com.team4.patientservice.repository.FlaggingSetRepository;
 import com.team4.patientservice.repository.PatientRepository;
 import com.team4.patientservice.repository.TestResultRepository;
-import com.team4.patientservice.service.AuditLogService;
 import com.team4.patientservice.utils.getUserByIAM;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,7 +52,7 @@ public class TestOrderService {
                 .orElseThrow(() -> new NoSuchElementException("Patient not found with id: " + patientId));
 
         Long creatorUserId = getUserByIAM.getUserByToken().getId();
-        userResponse user = null;
+        UserResponse user = null;
         if (patient.getUserId() != null) {
             try {
                 user = getUserByIAM.getUserById(patient.getUserId());
@@ -99,7 +98,11 @@ public class TestOrderService {
                 result.setFlaggingSet(flag);
                 result.setUnit(flag.getUnit());
 
-                boolean isMale = user != null && "MALE".equalsIgnoreCase(user.getGender());
+                boolean isMale = false;
+                if (user != null && user.getGender() != null) {
+                    isMale = "MALE".equalsIgnoreCase(user.getGender().name());
+                }
+
                 result.setMinRefValue(isMale ? flag.getRangeLowMale() : flag.getRangeLowFemale());
                 result.setMaxRefValue(isMale ? flag.getRangeHighMale() : flag.getRangeLowMale());
 
@@ -157,8 +160,6 @@ public class TestOrderService {
         for(TestOrder listTest : listTestOrder){
             testOrderResponse newTestOrderResponse = mapToResponse(listTest);
             list.add(newTestOrderResponse);
-            userResponse actor = getUserByIAM.getUserByToken();
-            Long userID = getUserByIAM.getUserById(listTest.getPatient().getUserId()).getId();
 
             auditLogService.saveLog(ActionType.GET, "TEST_ORDER", listTest.getTestOrderId(), "Get test order service by id");
         }
@@ -215,8 +216,8 @@ public class TestOrderService {
                 .collect(Collectors.toSet());
 
         Long patientId = testOrder.getPatient().getUserId();
-        userResponse user = getUserByIAM.getUserById(patientId);
-        String patientGender = user.getGender();
+        UserResponse user = getUserByIAM.getUserById(patientId);
+        String patientGender = (user.getGender() != null) ? user.getGender().name() : "OTHER";
 
         // Create new results for new parameters
         for (Long newId : newFlaggingSetIds) {
@@ -283,9 +284,7 @@ public class TestOrderService {
             throw new IllegalStateException("Không thể cập nhật vì chưa có kết quả xét nghiệm nào.");
         }
 
-        userResponse actor = getUserByIAM.getUserByToken();
-//        Long userID = getUserByIAM.getUserById(testOrder.getPatient().getUserId()).getId();
-
+        UserResponse actor = getUserByIAM.getUserByToken();
         testOrder.setStatus(orderStatus);
         testOrder.setUpdatedAt(LocalDateTime.now());
 

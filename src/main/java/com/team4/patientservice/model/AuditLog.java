@@ -1,11 +1,9 @@
 package com.team4.patientservice.model;
 
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import lombok.experimental.FieldDefaults;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
@@ -15,13 +13,27 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Builder
 public class AuditLog {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    Long logId;
-    Long userId;
-    Long actionId;
-    String action;
-    String description;
-    LocalDateTime timestamp;
+    private Long id;
+
+    @Column(nullable = false)
+    private Long actorId;
+
+    @Column(nullable = false)
+    private String actionType;
+
+    @Column(nullable = false)
+    private String entityName;
+
+    @Column(nullable = false)
+    private Long entityId;
+
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
+    @CreationTimestamp
+    private LocalDateTime timestamp;
 }

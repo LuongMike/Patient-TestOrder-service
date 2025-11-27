@@ -21,28 +21,28 @@ import java.util.List;
 )
 public interface IAMClient {
 
-    @PostMapping(value = "/auth/register", consumes = "application/json", produces = "application/json")
+    @PostMapping(value = "/api/auth/register", consumes = "application/json", produces = "application/json")
     ResponseEntity<Void> createUser(@RequestBody userRequest request);
 
-    @GetMapping("/auth/users/get")
+    @GetMapping("/api/auth/users/get")
     ResponseEntity<ApiResponse<List<userResponse>>> getAllUsers();
 
-    @GetMapping("/auth/users/{id}")
+    @GetMapping("/api/auth/users/{id}")
     ResponseEntity<ApiResponse<userResponse>>getUserById(@PathVariable("id") Long id);
 
-    @DeleteMapping("/auth/deleteUser/{id}")
+    @DeleteMapping("/api/auth/deleteUser/{id}")
     ResponseEntity<ApiResponse<String>> deleteUser(@PathVariable("id") Long id);
 
-    @PutMapping("/auth/users/{id}")
+    @PutMapping("/api/auth/users/{id}")
     ResponseEntity<ApiResponse<userResponse>>updateUser(
             @PathVariable("id") Long id,
             @RequestBody userRequestForUpdate request
             );
 
-    @GetMapping("/auth/users/me")
+    @GetMapping("api/auth/users/me")
     ResponseEntity<ApiResponse<userResponse>>getUserFromToken();
 
-    @GetMapping("/auth/users/by-email")
+    @GetMapping("/api/auth/users/by-email")
     ResponseEntity<ApiResponse<userResponse>> getUserByEmail(@RequestParam("email") String email);
 }
 

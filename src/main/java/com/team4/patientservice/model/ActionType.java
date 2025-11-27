@@ -4,5 +4,7 @@ public enum ActionType {
     VIEW,
     UPDATE,
     DELETE,
-    ADD
+    ADD,
+    GET,
+    CREATE
 }

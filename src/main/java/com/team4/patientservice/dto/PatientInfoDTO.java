@@ -31,7 +31,7 @@ public class PatientInfoDTO {
             return null;
         }
         return PatientInfoDTO.builder()
-                .patientId(patient.getPatientId())
+                .patientId(patient.getId())
                 .fullName(patient.getFullName())
                 .dateOfBirth(patient.getDateOfBirth())
                 .phoneNumber(patient.getPhoneNumber())

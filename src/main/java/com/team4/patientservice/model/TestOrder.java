@@ -1,50 +1,50 @@
 package com.team4.patientservice.model;
 
+import com.team4.patientservice.model.enumEntity.OrderStatus;
 import jakarta.persistence.*;
-import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
 @Table(name = "test_orders")
-@Getter
-@Setter
+@Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class TestOrder {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "test_order_id")
-    private Long testOrderId;
+    Long testOrderId;
 
-    @Column
-    private String testType;
+    @Column(name = "creator_user_id")
+    Long creatorUserId;
 
-    @Column(columnDefinition = "TEXT")
-    private String diagnosis;
+    @Column(name = "conductor_user_id")
+    Long conductorUserId;
 
-    @Column(nullable = false)
-    private String status; //PENDING, COMPLETED, REVIEWED
+    @Column(name = "reviewer_user_id")
+    Long reviewerUserId;
 
-    @Column
-    private Long doctorId; // DoctorID (FK) - Lưu ID từ IAM Service
+    String notes;
+    Boolean isActive;
 
-    @CreationTimestamp
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdOn; //Date create test order
+    @Column(name = "is_pending")
+    @Enumerated(EnumType.STRING)
+    OrderStatus status;
 
-    private LocalDateTime runOn; //Date run
+    LocalDateTime createdAt;
+    LocalDateTime updatedAt;
 
-    // Quan hệ N-1: Nhiều Record thuộc về một Patient
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "patient_id", nullable = false) // Đây là PatientID (FK)
-    private Patient patient;
+    @JoinColumn(name = "patient_id")
+    Patient patient;
 
-    // Quan hệ 1-N: Một đơn có nhiều kết quả chi tiết (để mở rộng sau này)
     @OneToMany(mappedBy = "testOrder", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<TestResult> testResults;
+    List<TestResult> testResults;
 }

@@ -2,21 +2,16 @@ package com.team4.patientservice.service.Patients;
 
 import com.team4.patientservice.dto.patients.request.TestOrderRequest;
 import com.team4.patientservice.dto.patients.request.updateTestOrderRequest;
-import com.team4.patientservice.dto.patients.response.TestResultDetailDTO;
 import com.team4.patientservice.dto.patients.response.FlaggingResponse;
 import com.team4.patientservice.dto.patients.response.testOrderResponse;
 import com.team4.patientservice.dto.user.response.userResponse;
-import com.team4.patientservice.model.FlaggingSet;
-import com.team4.patientservice.model.TestOrderEntity.TestOrder;
-import com.team4.patientservice.model.TestOrderEntity.TestResult;
-import com.team4.patientservice.model.TestOrderEntity.TestResultDetail;
-import com.team4.patientservice.model.Patient;
+import com.team4.patientservice.model.*;
 import com.team4.patientservice.model.enumEntity.OrderStatus;
-import com.team4.patientservice.repository.TestOrder.testOrderRepository;
-import com.team4.patientservice.repository.TestOrder.testResultDetailRepository;
-import com.team4.patientservice.repository.TestOrder.testResultRepository;
-import com.team4.patientservice.repository.flaggingSetRepository;
+import com.team4.patientservice.repository.TestOrder.TestOrderRepository;
+import com.team4.patientservice.repository.FlaggingSetRepository;
 import com.team4.patientservice.repository.PatientRepository;
+import com.team4.patientservice.repository.TestResultRepository;
+import com.team4.patientservice.service.AuditLogService;
 import com.team4.patientservice.utils.getUserByIAM;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,14 +30,13 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class testOrderService {
+public class TestOrderService {
 
-    private final testOrderRepository testOrderRepository;
+    private final TestOrderRepository testOrderRepository;
     private final PatientRepository patientsRepository;
     private final getUserByIAM getUserByIAM;
-    private final testResultRepository testResultRepository;
-    private final testResultDetailRepository testResultDetailRepository;
-    private final flaggingSetRepository flaggingSetRepository;
+    private final TestResultRepository testResultRepository;
+    private final FlaggingSetRepository flaggingSetRepository;
     private final AuditLogService auditLogService;
 
     @Transactional
@@ -59,8 +53,14 @@ public class testOrderService {
                 .orElseThrow(() -> new NoSuchElementException("Patient not found with id: " + patientId));
 
         Long creatorUserId = getUserByIAM.getUserByToken().getId();
-        userResponse user = getUserByIAM.getUserById(patient.getPatientId());
-
+        userResponse user = null;
+        if (patient.getUserId() != null) {
+            try {
+                user = getUserByIAM.getUserById(patient.getUserId());
+            } catch (Exception e) {
+                log.warn("Không thể lấy thông tin User từ IAM cho Patient ID: {}", patientId);
+            }
+        }
         // Tạo TestOrder
         TestOrder order = new TestOrder();
         order.setPatient(patient);
@@ -85,81 +85,49 @@ public class testOrderService {
 
         order = testOrderRepository.save(order);
 
-        // Tạo test result + detail nếu có parameter
+        // Tạo test results trực tiếp nếu có parameter
         if (testOrderRequests.getTestParameterIds() != null && !testOrderRequests.getTestParameterIds().isEmpty()) {
 
-            TestResult result = new TestResult();
-            result.setTestOrder(order);
-            result.setCreatedAt(LocalDateTime.now());
-            result.setIsActive(true);
-            result = testResultRepository.save(result);
-
-            List<TestResultDetail> details = new ArrayList<>();
+            List<TestResult> results = new ArrayList<>();
 
             for (Long paramId : testOrderRequests.getTestParameterIds()) {
                 FlaggingSet flag = flaggingSetRepository.findById(paramId)
                         .orElseThrow(() -> new RuntimeException("Flagging Set not found with id: " + paramId));
 
-                TestResultDetail d = new TestResultDetail();
-                d.setTestResult(result);
-                d.setFlaggingSet(flag);
-                d.setUnit(flag.getUnit());
+                TestResult result = new TestResult();
+                result.setTestOrder(order);
+                result.setFlaggingSet(flag);
+                result.setUnit(flag.getUnit());
 
                 boolean isMale = user != null && "MALE".equalsIgnoreCase(user.getGender());
-                d.setMinRefValue(isMale ? flag.getRangeLowMale() : flag.getRangeLowFemale());
-                d.setMaxRefValue(isMale ? flag.getRangeHighMale() : flag.getRangeHighFemale());
+                result.setMinRefValue(isMale ? flag.getRangeLowMale() : flag.getRangeLowFemale());
+                result.setMaxRefValue(isMale ? flag.getRangeHighMale() : flag.getRangeLowMale());
 
-                if (d.getMinRefValue() != null && d.getMaxRefValue() != null) {
-                    d.setRefRangeDisplay(d.getMinRefValue() + " - " + d.getMaxRefValue());
+                if (result.getMinRefValue() != null && result.getMaxRefValue() != null){
+                    result.setRefRangeDisplay(result.getMinRefValue() + " - " + result.getMaxRefValue());
                 }
 
-                d.setIsActive(true);
-                d.setIsAbnormal(false);
-                d.setIsManuallyUpdated(false);
-                d.setCreatedAt(LocalDateTime.now());
+                result.setIsActive(true);
+                result.setIsAbnormal(false);
+                result.setIsManuallyUpdated(false);
+                result.setCreatedAt(LocalDateTime.now());
 
-                details.add(d);
+
+                results.add(result);
             }
 
-            testResultDetailRepository.saveAll(details);
+            testResultRepository.saveAll(results);
         }
 
-        auditLogService.createAudiLog(patient.getUserId(), "CREATE TEST ORDER",
-                LocalDateTime.now(), "Create new test order", creatorUserId);
+        auditLogService.saveLog(ActionType.CREATE, "TEST_ORDER", order.getTestOrderId(), "Tạo chỉ định xét nghiệm mới");
 
         return mapToResponse(order);
     }
 
     public testOrderResponse mapToResponse(TestOrder order) {
-        List<TestResultDetailDTO> resultDTOs = new ArrayList<>();
-        List<TestResult> results = testResultRepository.findByTestOrder(order);
-
-        for (TestResult result : results) {
-            if (result.getDetails() != null) {
-                for (TestResultDetail detail : result.getDetails()) {
-
-                    String code = (detail.getFlaggingSet() != null) ? detail.getFlaggingSet().getCode() : "";
-                    String name = (detail.getFlaggingSet() != null) ? detail.getFlaggingSet().getName() : "Unknown Parameter";
-
-                    resultDTOs.add(TestResultDetailDTO.builder()
-                            .id(detail.getId())
-                            .testCode(code)
-                            .testName(name)
-                            .valueNumeric(detail.getValueNumeric())
-                            .valueString(detail.getValueString())
-                            .unit(detail.getUnit())
-                            .refRangeDisplay(detail.getRefRangeDisplay())
-                            .isAbnormal(detail.getIsAbnormal())
-                            .flagCode(detail.getFlagCode())
-                            .isManuallyUpdated(detail.getIsManuallyUpdated())
-                            .build());
-                }
-            }
-        }
-
         return testOrderResponse.builder()
                 .testOrderId(order.getTestOrderId())
-                .patientId(order.getPatient().getPatientId())
+                .patientId(order.getPatient().getId())
                 .creatorUserId(order.getCreatorUserId())
                 .conductorUserId(order.getConductorUserId())
                 .notes(order.getNotes())
@@ -169,17 +137,18 @@ public class testOrderService {
                 .build();
     }
 
-    public testOrderResponse getTestOrderByIdUser(Long patientId){
-        TestOrder order = testOrderRepository.findByPatientId(patientId);
-        if(order == null){
-            return null;
+    public List<testOrderResponse> getTestOrderByIdUser(Long patientId){
+        List<TestOrder> orders = testOrderRepository.findByPatientId(patientId);
+        if(orders == null || orders.isEmpty()){
+            return new ArrayList<>();
         }
 
-        userResponse actor = getUserByIAM.getUserByToken();
-        Long userID = getUserByIAM.getUserById(order.getPatient().getUserId()).getId();
+        // Log access (chỉ log 1 lần đại diện hoặc log từng cái tùy nhu cầu)
+        auditLogService.saveLog(ActionType.GET, "TEST_ORDER", patientId, "Get all test orders for patient: " + patientId);
 
-        auditLogService.createAudiLog(userID, "GET TEST ORDER", LocalDateTime.now(), "Get test order service by id", actor.getId());
-        return mapToResponse(order);
+        return orders.stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
     }
 
     public List<testOrderResponse> getAllTestOrder(){
@@ -191,7 +160,7 @@ public class testOrderService {
             userResponse actor = getUserByIAM.getUserByToken();
             Long userID = getUserByIAM.getUserById(listTest.getPatient().getUserId()).getId();
 
-            auditLogService.createAudiLog(userID, "GET TEST ORDER", LocalDateTime.now(), "Get test order service by id", actor.getId());
+            auditLogService.saveLog(ActionType.GET, "TEST_ORDER", listTest.getTestOrderId(), "Get test order service by id");
         }
         return list;
     }
@@ -226,74 +195,64 @@ public class testOrderService {
             return;
         }
 
-        TestResult mainResult = testOrder.getTestResults().stream()
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("Data integrity error: Order has no result container"));
-
-        List<TestResultDetail> currentDetails = mainResult.getDetails();
+        List<TestResult> currentResults = testOrder.getTestResults();
         List<Long> newFlaggingSetIds = req.getTestParameterIds();
 
-        currentDetails.removeIf(detail -> {
-            Long currentParamId = detail.getFlaggingSet().getParameterId();
-
-            if (!newFlaggingSetIds.contains(currentParamId)) {
-                if (detail.getValueNumeric() != null || (detail.getValueString() != null && !detail.getValueString().isEmpty())) {
-                    throw new IllegalStateException("Không thể hủy xét nghiệm " + detail.getFlaggingSet().getParameterId() + " vì đã có kết quả.");
+        // Deactivate results that are no longer in the request
+        currentResults.forEach(result -> {
+            Long currentParamId = result.getFlaggingSet().getParameterId();
+            if (!newFlaggingSetIds.contains(currentParamId)){
+                if (result.getValueNumeric() != null || (result.getValueString() != null && !result.getValueString().isEmpty())){
+                    throw new IllegalStateException("Không thể hủy xét nghiệm " + result.getFlaggingSet().getParameterId() + " vì đã có kết quả.");
                 }
-                TestResultDetail testResultDetail = testResultDetailRepository.findById(detail.getId()).orElseThrow(() -> new NoSuchElementException("Can't not find this test result detail"));
-                testResultDetail.setIsActive(false);
-                testResultDetailRepository.save(testResultDetail);
-                return true;
+                result.setIsActive(false);
             }
-            return false;
         });
 
-        Set<Long> existingIds = currentDetails.stream()
+
+        Set<Long> existingIds = currentResults.stream()
                 .map(d -> d.getFlaggingSet().getParameterId())
                 .collect(Collectors.toSet());
-
-        System.out.println("existing bắt đc nè : " + existingIds);
 
         Long patientId = testOrder.getPatient().getUserId();
         userResponse user = getUserByIAM.getUserById(patientId);
         String patientGender = user.getGender();
 
+        // Create new results for new parameters
         for (Long newId : newFlaggingSetIds) {
             if (!existingIds.contains(newId)) {
                 FlaggingSet flagSet = flaggingSetRepository.findById(newId)
                         .orElseThrow(() -> new NoSuchElementException("FlaggingSet ID " + newId + " not found"));
 
-                TestResultDetail newDetail = new TestResultDetail();
-                newDetail.setTestResult(mainResult);
-                newDetail.setFlaggingSet(flagSet);
-
-                newDetail.setUnit(flagSet.getUnit());
+                TestResult newResult = new TestResult();
+                newResult.setTestOrder(testOrder);
+                newResult.setFlaggingSet(flagSet);
+                newResult.setUnit(flagSet.getUnit());
 
                 if ("MALE".equalsIgnoreCase(patientGender) || "NAM".equalsIgnoreCase(patientGender)) {
-                    newDetail.setMinRefValue(flagSet.getRangeLowMale());
-                    newDetail.setMaxRefValue(flagSet.getRangeHighMale());
+                    newResult.setMinRefValue(flagSet.getRangeLowMale());
+                    newResult.setMaxRefValue(flagSet.getRangeHighMale());
                 } else {
-                    newDetail.setMinRefValue(flagSet.getRangeLowFemale());
-                    newDetail.setMaxRefValue(flagSet.getRangeHighFemale());
+                    newResult.setMinRefValue(flagSet.getRangeLowFemale());
+                    newResult.setMaxRefValue(flagSet.getRangeHighFemale());
                 }
 
-                String refDisplay = String.format("%.1f - %.1f", newDetail.getMinRefValue(), newDetail.getMaxRefValue());
-                newDetail.setRefRangeDisplay(refDisplay);
+                if (newResult.getMinRefValue() != null && newResult.getMaxRefValue() != null) {
+                    String refDisplay = String.format("%.1f - %.1f", newResult.getMinRefValue(), newResult.getMaxRefValue());
+                    newResult.setRefRangeDisplay(refDisplay);
+                }
 
-                newDetail.setIsActive(true);
-                newDetail.setCreatedAt(LocalDateTime.now());
-                newDetail.setIsManuallyUpdated(false);
+                newResult.setIsActive(true);
+                newResult.setCreatedAt(LocalDateTime.now());
+                newResult.setIsManuallyUpdated(false);
 
-                currentDetails.add(newDetail);
+                currentResults.add(newResult);
             }
         }
 
         testOrderRepository.save(testOrder);
 
-        userResponse actor = getUserByIAM.getUserByToken();
-        Long userID = getUserByIAM.getUserById(testOrder.getPatient().getUserId()).getId();
-
-        auditLogService.createAudiLog(userID, "UPDATE TEST ORDER", LocalDateTime.now(), "Update test order service", actor.getId());
+        auditLogService.saveLog(ActionType.UPDATE, "TEST_ORDER", testOrder.getTestOrderId(), "Update test order service");
     }
 
     @Transactional
@@ -307,20 +266,16 @@ public class testOrderService {
             throw new IllegalStateException("Không thể sửa thông tin khi đã được REVIEWED");
         }
 
-        TestResult testResult = testOrder.getTestResults().stream()
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("Data integrity error: Order has no result container"));
+        List<TestResult> testResults = testOrder.getTestResults();
+        if (testResults == null || testResults.isEmpty()) {
+            throw new IllegalStateException("Không thể cập nhật vì chưa có kết quả xét nghiệm nào.");
+        }
 
-        boolean hasAnyResult = true;
-
-        List<TestResultDetail> testResultDetailList = testResult.getDetails();
-        for(TestResultDetail testResultDetail : testResultDetailList){
-            if(testResultDetail.getValueNumeric() == null){
-                String valueStr = testResultDetail.getValueString();
-                if (valueStr == null || valueStr.isEmpty()) {
-                    hasAnyResult = false;
-                    break;
-                }
+        boolean hasAnyResult = false;
+        for(TestResult testResult : testResults){
+            if(testResult.getValueNumeric() != null || (testResult.getValueString() != null && !testResult.getValueString().isEmpty())) {
+                hasAnyResult = true;
+                break;
             }
         }
 
@@ -329,7 +284,7 @@ public class testOrderService {
         }
 
         userResponse actor = getUserByIAM.getUserByToken();
-        Long userID = getUserByIAM.getUserById(testOrder.getPatient().getUserId()).getId();
+//        Long userID = getUserByIAM.getUserById(testOrder.getPatient().getUserId()).getId();
 
         testOrder.setStatus(orderStatus);
         testOrder.setUpdatedAt(LocalDateTime.now());
@@ -340,7 +295,7 @@ public class testOrderService {
 
         testOrderRepository.save(testOrder);
 
-        auditLogService.createAudiLog(userID, "UPDATE STATUS TEST ORDER", LocalDateTime.now(), "Update status test order", actor.getId());
+        auditLogService.saveLog(ActionType.UPDATE, "TEST_ORDER", testOrder.getTestOrderId(), "Update status test order");
     }
 
     @Transactional
@@ -353,38 +308,27 @@ public class testOrderService {
             throw new IllegalStateException("Không thể xóa đơn xét nghiệm đã hoàn thành hoặc đã duyệt.");
         }
 
-        TestResult result = order.getTestResults().stream()
-                .findFirst()
-                .orElse(null);
+        List<TestResult> results = order.getTestResults();
 
-        if (result != null) {
-            boolean hasAnyResult = result.getDetails().stream().anyMatch(
-                    d -> d.getValueNumeric() != null ||
-                            (d.getValueString() != null && !d.getValueString().isEmpty())
+        if (results != null && !results.isEmpty()) {
+            boolean hasAnyResult = results.stream().anyMatch(
+                    r -> r.getValueNumeric() != null ||
+                            (r.getValueString() != null && !r.getValueString().isEmpty())
             );
 
             if (hasAnyResult) {
                 throw new IllegalStateException("Không thể xóa vì đã có kết quả xét nghiệm.");
             }
 
-            result.getDetails().forEach(d -> d.setIsActive(false));
-            testResultDetailRepository.saveAll(result.getDetails());
-
-            result.setIsActive(false);
-            testResultRepository.save(result);
+            results.forEach(r -> r.setIsActive(false));
+            testResultRepository.saveAll(results);
         }
 
         order.setStatus(OrderStatus.CANCELLED);
         order.setIsActive(false);
         testOrderRepository.save(order);
 
-        Long actorId = getUserByIAM.getUserByToken().getId();
-        Long userID = getUserByIAM.getUserById(order.getPatient().getUserId()).getId();
-        auditLogService.createAudiLog(userID,
-                "DELETE TEST ORDER",
-                LocalDateTime.now(),
-                "Deleted test order",
-                actorId);
+        auditLogService.saveLog(ActionType.DELETE, "TEST_ORDER", order.getTestOrderId(), "Deleted test order");
     }
 
     public List<FlaggingResponse> getAllFlagging(){

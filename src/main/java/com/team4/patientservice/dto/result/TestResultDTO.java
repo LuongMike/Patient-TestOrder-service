@@ -1,32 +1,20 @@
-package com.team4.patientservice.dto.patients.response;
+package com.team4.patientservice.dto.result;
 
-import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
-import lombok.NoArgsConstructor;
 
 @Data
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public class TestResultDetailDTO {
+public class TestResultDTO {
     private Long id;
-
     private String testCode;
     private String testName;
-
     private Double valueNumeric;
     private String valueString;
-    private String batch;
-    private String lot;
-
     private String unit;
-
     private String refRangeDisplay;
-
-    private Boolean isAbnormal;
     private String flagCode;
-
+    private Boolean isAbnormal;
     private Boolean isManuallyUpdated;
     private String testingMachine;
 }

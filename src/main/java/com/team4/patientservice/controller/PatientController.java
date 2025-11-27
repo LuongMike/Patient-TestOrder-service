@@ -72,40 +72,4 @@ public class PatientController {
             return ResponseEntity.status(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to delete patient medical record.");
         }
     }
-
-
-//    @PatchMapping("/{recordId}")
-//    public ResponseEntity<PatientMedicalRecord> updateRecord(
-//            @PathVariable Long recordId,
-//            @RequestBody PatientMedicalRecordUpdateRequest request) {
-//
-//        @PostMapping
-//        public PatientInfoDTO createPatient(@RequestBody CreatePatientRequest request) {
-//            return recordService.createPatient(request);
-//        }
-//
-//        @DeleteMapping("/{recordId}")
-//        @PreAuthorize("hasRole('ADMIN')")
-//        public ResponseEntity<?> deleteRecord(
-//                @PathVariable Long recordId,
-//        @RequestParam(defaultValue = "false") boolean confirm,
-//        @RequestParam(defaultValue = "true") boolean softDelete) {
-//
-//            if (!confirm) {
-//                return ResponseEntity.badRequest().body("Deletion not confirmed. Please confirm irreversible action.");
-//            }
-//
-//            try {
-//                recordService.deleteRecord(recordId, softDelete);
-//                return ResponseEntity.ok("Patient medical record deleted successfully.");
-//            } catch (jakarta.persistence.EntityNotFoundException e){
-//                return ResponseEntity.notFound().build();
-//            } catch (IllegalStateException e){
-//                return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).body(e.getMessage());
-//            } catch (Exception e){
-//                return ResponseEntity.status(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to delete patient medical record.");
-//            }
-//        }
-
-
-    }
+}

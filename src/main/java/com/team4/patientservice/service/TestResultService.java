@@ -3,9 +3,10 @@ package com.team4.patientservice.service;
 import com.team4.patientservice.dto.result.ResultInputDTO;
 import com.team4.patientservice.dto.result.TestResultDTO;
 import com.team4.patientservice.model.DataType;
+import com.team4.patientservice.model.OrderStatus;
 import com.team4.patientservice.model.TestOrder;
 import com.team4.patientservice.model.TestResult;
-import com.team4.patientservice.repository.TestOrder.TestOrderRepository;
+import com.team4.patientservice.repository.TestOrderRepository;
 import com.team4.patientservice.repository.TestResultRepository;
 import com.team4.patientservice.utils.getUserByIAM;
 import jakarta.persistence.EntityNotFoundException;
@@ -60,7 +61,7 @@ public class TestResultService {
         }
         // 5. Update TestOrder status/timestamp if needed
         TestOrder order = result.getTestOrder();
-        if (order.getStatus() == com.team4.patientservice.model.enumEntity.OrderStatus.PENDING) {
+        if (order.getStatus() == OrderStatus.PENDING) {
             order.setUpdatedAt(LocalDateTime.now());
         }
 

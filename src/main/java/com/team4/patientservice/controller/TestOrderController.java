@@ -4,12 +4,11 @@ import com.team4.patientservice.dto.patients.request.TestOrderRequest;
 import com.team4.patientservice.dto.patients.request.updateTestOrderRequest;
 import com.team4.patientservice.dto.patients.response.testOrderResponse;
 import com.team4.patientservice.dto.patients.response.FlaggingResponse;
-import com.team4.patientservice.model.enumEntity.OrderStatus;
-import com.team4.patientservice.service.Patients.TestOrderService;
+import com.team4.patientservice.model.OrderStatus;
+import com.team4.patientservice.service.TestOrderService;
 import com.team4.patientservice.utils.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;

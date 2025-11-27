@@ -1,9 +1,10 @@
 package com.team4.patientservice.repository;
 
 import com.team4.patientservice.configuration.FeignConfig;
-import com.team4.patientservice.dto.user.request.userRequest;
-import com.team4.patientservice.dto.user.request.userRequestForUpdate;
-import com.team4.patientservice.dto.user.response.userResponse;
+import com.team4.patientservice.dto.request.UserRequest;
+import com.team4.patientservice.dto.response.UserResponse;
+import com.team4.patientservice.dto.request.UserRequest;
+import com.team4.patientservice.dto.response.UserResponse;
 import com.team4.patientservice.utils.ApiResponse;
 
 import org.springframework.cloud.openfeign.FeignClient;
@@ -22,27 +23,27 @@ import java.util.List;
 public interface IAMClient {
 
     @PostMapping(value = "/api/auth/register", consumes = "application/json", produces = "application/json")
-    ResponseEntity<Void> createUser(@RequestBody userRequest request);
+    ResponseEntity<Void> createUser(@RequestBody UserRequest request);
 
     @GetMapping("/api/auth/users/get")
-    ResponseEntity<ApiResponse<List<userResponse>>> getAllUsers();
+    ResponseEntity<ApiResponse<List<UserResponse>>> getAllUsers();
 
     @GetMapping("/api/auth/users/{id}")
-    ResponseEntity<ApiResponse<userResponse>>getUserById(@PathVariable("id") Long id);
+    ResponseEntity<ApiResponse<UserResponse>>getUserById(@PathVariable("id") Long id);
 
     @DeleteMapping("/api/auth/deleteUser/{id}")
     ResponseEntity<ApiResponse<String>> deleteUser(@PathVariable("id") Long id);
 
     @PutMapping("/api/auth/users/{id}")
-    ResponseEntity<ApiResponse<userResponse>>updateUser(
+    ResponseEntity<ApiResponse<UserResponse>>updateUser(
             @PathVariable("id") Long id,
-            @RequestBody userRequestForUpdate request
+            @RequestBody UserRequest request
             );
 
     @GetMapping("api/auth/users/me")
-    ResponseEntity<ApiResponse<userResponse>>getUserFromToken();
+    ResponseEntity<ApiResponse<UserResponse>>getUserFromToken();
 
     @GetMapping("/api/auth/users/by-email")
-    ResponseEntity<ApiResponse<userResponse>> getUserByEmail(@RequestParam("email") String email);
+    ResponseEntity<ApiResponse<UserResponse>> getUserByEmail(@RequestParam("email") String email);
 }
 

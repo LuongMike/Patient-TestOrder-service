@@ -1,7 +1,7 @@
 package com.team4.patientservice.dto.patients.response;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import com.team4.patientservice.model.enumEntity.OrderStatus;
+import com.team4.patientservice.model.OrderStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

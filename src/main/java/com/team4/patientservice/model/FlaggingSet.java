@@ -1,7 +1,5 @@
 package com.team4.patientservice.model;
 
-import com.team4.patientservice.model.TestOrderEntity.TestResultDetail;
-import com.team4.patientservice.model.enumEntity.DataType;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -36,7 +34,7 @@ public class FlaggingSet {
     Boolean isActive;
 
     @OneToMany(mappedBy = "flaggingSet", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    List<TestResultDetail> testResultDetails;
+    List<TestResult> testResults;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "data_type")

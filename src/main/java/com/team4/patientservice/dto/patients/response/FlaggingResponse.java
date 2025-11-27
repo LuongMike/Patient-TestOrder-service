@@ -1,6 +1,6 @@
 package com.team4.patientservice.dto.patients.response;
 
-import com.team4.patientservice.entity.enumEntity.DataType;
+import com.team4.patientservice.model.DataType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 

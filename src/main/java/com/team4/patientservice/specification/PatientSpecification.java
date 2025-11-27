@@ -1,15 +1,9 @@
 package com.team4.patientservice.specification;
 
 import com.team4.patientservice.model.Patient;
-import com.team4.patientservice.model.TestOrder;
 
-import jakarta.persistence.criteria.Join;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 
 @Component
 public class PatientSpecification {

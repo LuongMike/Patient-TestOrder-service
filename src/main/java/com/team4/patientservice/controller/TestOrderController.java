@@ -5,7 +5,7 @@ import com.team4.patientservice.dto.patients.request.updateTestOrderRequest;
 import com.team4.patientservice.dto.patients.response.testOrderResponse;
 import com.team4.patientservice.dto.patients.response.FlaggingResponse;
 import com.team4.patientservice.model.enumEntity.OrderStatus;
-import com.team4.patientservice.service.Patients.testOrderService;
+import com.team4.patientservice.service.Patients.TestOrderService;
 import com.team4.patientservice.utils.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -14,12 +14,12 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@Controller
-@RequestMapping("/test_order")
+@RestController
+@RequestMapping("/api/test_orders")
 @RequiredArgsConstructor
-public class testOrderController {
+public class TestOrderController {
 
-    private final testOrderService testOrderService;
+    private final TestOrderService testOrderService;
 
     @PostMapping("/create_test_order/{patientId}")
     public ResponseEntity<?> createTestOrder(@RequestBody TestOrderRequest testOrderRequests, @PathVariable("patientId") Long patientId){
@@ -50,11 +50,12 @@ public class testOrderController {
     @GetMapping("/get_by_patient/{patientId}")
     public ResponseEntity<?> getTestOrderByPatient(@PathVariable("patientId") Long patientId){
         try {
-            testOrderResponse order = testOrderService.getTestOrderByIdUser(patientId);
-            if(order == null){
-                return ResponseEntity.notFound().build();
+            List<testOrderResponse> orders = testOrderService.getTestOrderByIdUser(patientId);
+            if(orders == null || orders.isEmpty()){
+                // Có thể trả về 200 [] hoặc 404 tùy quy ước. Ở đây trả 200 cho thân thiện
+                return ResponseEntity.ok(List.of());
             }
-            return ResponseEntity.ok(order);
+            return ResponseEntity.ok(orders);
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.badRequest().body(e.getMessage());

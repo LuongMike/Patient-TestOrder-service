@@ -12,7 +12,8 @@ import com.team4.patientservice.dto.request.PatientUpdateRequest;
 import com.team4.patientservice.dto.response.UserResponse;
 import com.team4.patientservice.model.ActionType;
 import com.team4.patientservice.model.Patient;
-import com.team4.patientservice.model.TestOrder;
+import com.team4.patientservice.model.PatientMedicalRecord;
+import com.team4.patientservice.repository.PatientMedicalRecordRepository;
 import com.team4.patientservice.repository.PatientRepository;
 import com.team4.patientservice.specification.PatientSpecification;
 import com.team4.patientservice.utils.getUserByIAM;
@@ -32,6 +33,10 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PatientService {
 
+    private final PatientMedicalRecordRepository recordRepository;
+    private final PatientMedicalRecordSpecification specBuilder;
+    private final PatientLogService logService;
+    private final IamClient iam;
     private final PatientRepository patientRepository;
     private final PatientSpecification patientSpec;
     private final AuditLogService auditLogService;
@@ -41,11 +46,16 @@ public class PatientService {
     /**
      * 3.4.1.4 View All Patient Medical Records
      */
-    @Transactional(readOnly = true)
-    public Page<PatientRecordListDTO> viewAllPatients(Pageable pageable, String search) {
+    @Transactional
+    public Page<PatientRecordListDTO> viewAllRecords(
+            Pageable pageable,
+            String search,
+            LocalDate visitDate,
+            String testType,
+            String instrument,
+            LocalDate startDate,
+            LocalDate endDate) {
 
-        //1, Query patient list from DB
-        Page<Patient> patientPage = patientRepository.findAll(patientSpec.search(search), pageable);
 
         //2, write log
         //Note: This may slow down if the page is too large, but ensures medical confidentiality is adhered to.
@@ -72,6 +82,9 @@ public class PatientService {
                     .lastTestDate(lastVisit)
                     .build();
         });
+
+        // Map sang DTO
+        return recordsPage.map(this::convertToDTO);
     }
 
     /**
@@ -204,39 +217,28 @@ public class PatientService {
         patient.setEmail(request.getEmail());
         patient = patientRepository.save(patient);
 
-        // --- B2: Gọi IAM-Service tạo User ---
-        if (request.getUserRequest() != null) {
-            // Convert UserRequest to userRequest
-            UserRequest iamRequest = new UserRequest();
-            iamRequest.setEmail(request.getUserRequest().getEmail());
-            iamRequest.setPassword(request.getUserRequest().getPassword());
-            iamRequest.setFullName(request.getUserRequest().getFullName());
-            iamRequest.setPhoneNumber(request.getUserRequest().getPhoneNumber());
-            iamRequest.setIdentifyNumber(request.getUserRequest().getIdentifyNumber());
-            iamRequest.setGender(request.getUserRequest().getGender());
-            iamRequest.setAge(request.getUserRequest().getAge());
-            iamRequest.setAddress(request.getUserRequest().getAddress());
-            // Vì UserRequest mới dùng LocalDate nên gán thẳng, không cần convert sql.Date
-            iamRequest.setDateOfBirth(request.getUserRequest().getDateOfBirth());
-            iamRequest.setConfirmPassword(request.getUserRequest().getConfirmPassword());
-            iamRequest.setRoleName(request.getUserRequest().getRoleName());
 
-            UserResponse userResponse = getUserByIAM.createUser(iamRequest);
-            // --- B3: Gán userId trả về cho patient ---
-            patient.setUserId(userResponse.getId());
-            patientRepository.save(patient);
-        }
-            // --- B4: Tạo DTO trả ra ---
-            return PatientInfoDTO.builder()
-                    .patientId(patient.getId())
-                    .fullName(patient.getFullName())
-                    .dateOfBirth(patient.getDateOfBirth())
-                    .phoneNumber(patient.getPhoneNumber())
-                    .email(patient.getEmail())
-                    .gender(patient.getGender())
-                    .address(patient.getAddress())
-                    .userId(patient.getUserId())
-                    .build();
+
+        // --- B2: Gọi IAM-Service tạo User ---
+        UserResponse userResponse = new UserResponse();
+ userResponse.setRoleName("PATIENT");
+        iam.createUser(request.getUserRequest());
+        // --- B3: Gán userId trả về cho patient ---
+        patient.setUserId(userResponse.getId());
+        patientRepository.save(patient);
+
+        // --- B4: Tạo DTO trả ra ---
+        return PatientInfoDTO.builder()
+                .patientId(patient.getPatientId())
+                .fullName(patient.getFullName())
+                .dateOfBirth(patient.getDateOfBirth())
+                .phoneNumber(patient.getPhoneNumber())
+                .email(patient.getEmail())
+                .gender(patient.getGender())
+                .address(patient.getAddress())
+                .userId(patient.getUserId())
+                .build();
 
     }
+
 }

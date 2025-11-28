@@ -25,15 +25,13 @@ public class Patient {
     private String fullName;
 
     @Column(nullable = false)
-    private LocalDateTime dateOfBirth;
+    private LocalDate dateOfBirth;
 
     @Column(unique = true)
     private String phoneNumber;
 
-    @Column(unique = true)
+    @Column(unique = true, nullable = false)
     private String email;
-
-    private Long userId;
 
     @Enumerated(EnumType.STRING)
     private Gender gender;
@@ -41,9 +39,9 @@ public class Patient {
     @Column
     private String address;
 
-    @CreationTimestamp
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+//    @CreationTimestamp
+//    @Column(nullable = false, updatable = false)
+//    private LocalDateTime createdAt;
 
     @Column(nullable = false)
     private boolean archived = false;
@@ -54,7 +52,7 @@ public class Patient {
 
     // Rela 1-N: 1 Patient "Has" N TestOrder
     @OneToMany(mappedBy = "patient", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<TestOrder> testOrders;
+    private List<PatientMedicalRecord> medicalRecords;
 
     // Add relationship 1-N with Log
     @OneToMany(mappedBy = "patient", cascade = CascadeType.ALL, fetch = FetchType.LAZY)

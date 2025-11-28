@@ -5,9 +5,18 @@ import com.team4.patientservice.dto.patients.request.updateTestOrderRequest;
 import com.team4.patientservice.dto.patients.response.testOrderResponse;
 import com.team4.patientservice.dto.patients.response.FlaggingResponse;
 import com.team4.patientservice.model.OrderStatus;
+
+
+import com.team4.patientservice.service.TestOrderExportService;
+
 import com.team4.patientservice.service.TestOrderService;
+
 import com.team4.patientservice.utils.ApiResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,6 +28,8 @@ import java.util.List;
 public class TestOrderController {
 
     private final TestOrderService testOrderService;
+
+    private final TestOrderExportService testOrderExportService;
 
     @PostMapping("/create_test_order/{patientId}")
     public ResponseEntity<?> createTestOrder(@RequestBody TestOrderRequest testOrderRequests, @PathVariable("patientId") Long patientId){
@@ -101,4 +112,27 @@ public class TestOrderController {
         }
         return ResponseEntity.ok(response);
     }
+
+    @GetMapping("/export")
+    public ResponseEntity<Resource> exportTestOrders(
+            @RequestParam(required = false) List<Long> ids,
+            @RequestParam(required = false) String fileName
+    ) {
+
+        Resource excelFile = testOrderExportService.exportTestOrders(ids, fileName);
+
+        // Generate or validate file name
+        String finalName = (fileName == null || fileName.isBlank())
+                ? testOrderExportService.generateDefaultFileName()
+                : testOrderExportService.validateAndFormatName(fileName);
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"" + finalName + ".xlsx\"")
+                .body(excelFile);
+    }
+
+
 }

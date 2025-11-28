@@ -7,6 +7,7 @@ import com.team4.patientservice.dto.patients.response.testOrderResponse;
 import com.team4.patientservice.dto.response.UserResponse;
 import com.team4.patientservice.model.*;
 import com.team4.patientservice.model.OrderStatus;
+
 import com.team4.patientservice.repository.TestOrderRepository;
 import com.team4.patientservice.repository.FlaggingSetRepository;
 import com.team4.patientservice.repository.PatientRepository;
@@ -69,7 +70,7 @@ public class TestOrderService {
         order.setUpdatedAt(LocalDateTime.now());
         order.setConductorUserId(null);
         order.setReviewerUserId(null);
-        order.setStatus(OrderStatus.PENDING);
+        order.setStatus(com.team4.patientservice.model.OrderStatus.PENDING);
 
         if (testOrderRequests.getTestDate() != null && !testOrderRequests.getTestDate().isEmpty()) {
             try {
@@ -171,8 +172,8 @@ public class TestOrderService {
         TestOrder testOrder = testOrderRepository.findById(testOrderId)
                 .orElseThrow(() -> new NoSuchElementException("Test order not found"));
 
-        boolean isLocked = testOrder.getStatus() == OrderStatus.COMPLETED ||
-                testOrder.getStatus() == OrderStatus.REVIEWED;
+        boolean isLocked = testOrder.getStatus() == com.team4.patientservice.model.OrderStatus.COMPLETED ||
+                testOrder.getStatus() == com.team4.patientservice.model.OrderStatus.REVIEWED;
 
         if (isLocked && req.getTestParameterIds() != null) {
             throw new IllegalStateException("Không thể thay đổi chỉ định xét nghiệm khi đơn hàng đã hoàn thành hoặc đã duyệt.");

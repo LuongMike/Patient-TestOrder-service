@@ -3,8 +3,13 @@ package com.team4.patientservice.repository.TestOrder;
 import com.team4.patientservice.model.TestOrder;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface TestOrderRepository extends JpaRepository<TestOrder, Long> {
     List<TestOrder> findByPatientId(Long patientId);
+
+    List<TestOrder> findByTestOrderIdInAndIsActiveTrue(List<Long> ids);
+
+    List<TestOrder> findByCreatedAtBetween(LocalDateTime start, LocalDateTime end);
 }

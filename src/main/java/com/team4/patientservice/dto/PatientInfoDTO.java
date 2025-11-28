@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -14,7 +15,7 @@ import java.time.LocalDate;
 public class PatientInfoDTO {
     private Long patientId;
     private String fullName;
-    private LocalDate dateOfBirth;
+    private LocalDateTime dateOfBirth;
     private String phoneNumber;
     private Gender gender;
     private String address;
@@ -30,7 +31,7 @@ public class PatientInfoDTO {
             return null;
         }
         return PatientInfoDTO.builder()
-                .patientId(patient.getPatientId())
+                .patientId(patient.getId())
                 .fullName(patient.getFullName())
                 .dateOfBirth(patient.getDateOfBirth())
                 .phoneNumber(patient.getPhoneNumber())

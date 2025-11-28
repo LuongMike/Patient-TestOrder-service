@@ -1,9 +1,10 @@
 package com.team4.patientservice.service;
 
 import com.team4.patientservice.model.ActionType;
+import com.team4.patientservice.model.AuditLog;
 import com.team4.patientservice.model.Patient;
 import com.team4.patientservice.model.PatientAccessLog;
-import com.team4.patientservice.repository.PatientAccessLogRepository;
+import com.team4.patientservice.repository.AuditLogRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -17,27 +18,28 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AuditLogService {
 
-    private final PatientAccessLogRepository accessLogRepository;
+    private final AuditLogRepository auditLogRepository;
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void logPatientAccess(Patient patient, ActionType actionType){
-
+    public void saveLog(ActionType action, String entityName, Long entityId, String description){
         Long userId = getUserIdFromToken();
         if (userId == null){
-            log.warn("Unable to log Patient ID {} access because User ID not found", patient.getPatientId());
+            log.warn("Unable to log Patient ID {} access because User ID not found", description);
             return;
         }
 
         //1, create object save log
-        PatientAccessLog logEntry = PatientAccessLog.builder()
-                .accessedBy(userId)
-                .actionType(actionType)
-                .patient(patient)
+        AuditLog logEntry = AuditLog.builder()
+                .actorId(userId)
+                .actionType(action.name())
+                .entityName(entityName)
+                .entityId(entityId)
+                .description(description)
                 .build();
 
         //2, save to db
-        accessLogRepository.save(logEntry);
-        log.info("Ghi log thành công: User {} đã xem hồ sơ Patient {}", userId, patient.getPatientId());
+        auditLogRepository.save(logEntry);
+        log.info("Audit Log: User [{}] - [{}] {} (ID: {})", userId, action.name(), entityName, entityId);
     }
 
     private Long getUserIdFromToken(){

@@ -1,25 +1,33 @@
 package com.team4.patientservice.service;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.team4.patientservice.clients.IamClient;
-import com.team4.patientservice.dto.*;
+import com.team4.patientservice.dto.request.UserRequest;
+import com.team4.patientservice.dto.response.UserResponse;
+import com.team4.patientservice.repository.IAMClient;
+import com.team4.patientservice.dto.PatientDetailDTO;
+import com.team4.patientservice.dto.PatientInfoDTO;
+import com.team4.patientservice.dto.PatientRecordListDTO;
+import com.team4.patientservice.dto.TestOrderHistoryDTO;
 import com.team4.patientservice.dto.request.CreatePatientRequest;
+import com.team4.patientservice.dto.request.PatientUpdateRequest;
 import com.team4.patientservice.dto.response.UserResponse;
 import com.team4.patientservice.model.ActionType;
 import com.team4.patientservice.model.Patient;
 import com.team4.patientservice.model.PatientMedicalRecord;
 import com.team4.patientservice.repository.PatientMedicalRecordRepository;
 import com.team4.patientservice.repository.PatientRepository;
-import com.team4.patientservice.specification.PatientMedicalRecordSpecification;
+import com.team4.patientservice.specification.PatientSpecification;
+import com.team4.patientservice.utils.getUserByIAM;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +38,10 @@ public class PatientService {
     private final PatientLogService logService;
     private final IamClient iam;
     private final PatientRepository patientRepository;
+    private final PatientSpecification patientSpec;
+    private final AuditLogService auditLogService;
+    private final TestOrderServiceClient testOrderServiceClient;
+    private final getUserByIAM getUserByIAM;
 
     /**
      * 3.4.1.4 View All Patient Medical Records
@@ -45,120 +57,153 @@ public class PatientService {
             LocalDate endDate) {
 
 
-        Specification<PatientMedicalRecord> spec = specBuilder.searchBy(search)
-                .and(specBuilder.testTypeIs(testType))
-                .and(specBuilder.instrumentIs(instrument))
-                .and(specBuilder.visitDateIs(visitDate))
-                .and(specBuilder.dateRange(startDate, endDate));
-        // ======================================
+        //2, write log
+        //Note: This may slow down if the page is too large, but ensures medical confidentiality is adhered to.
+        patientPage.getContent().forEach(patient ->
+                auditLogService.saveLog(ActionType.VIEW, "PATIENT", patient.getId(), "Xem chi tiết hồ sơ bệnh nhân"));
 
-        // Thực thi query
-        Page<PatientMedicalRecord> recordsPage = recordRepository.findAll(spec, pageable);
+        //3, map to DTO
+        return patientPage.map(patient -> {
+            //Calculate the date of the last discovery
+            LocalDateTime lastVisit = null;
+            if (patient.getTestOrders() != null && !patient.getTestOrders().isEmpty()) {
+                lastVisit = patient.getTestOrders().stream()
+                        .map(TestOrder::getCreatedAt)
+                        .max(Comparator.naturalOrder())
+                        .orElse(null);
+            }
 
-        // Yêu cầu: "Every access to patient records is logged"
-        recordsPage.getContent().forEach(record -> {
-            logService.logAccess(ActionType.VIEW, record);
+            return PatientRecordListDTO.builder()
+                    .patientId(patient.getId())
+                    .fullName(patient.getFullName())
+                    .dateOfBirth(patient.getDateOfBirth())
+                    .phoneNumber(patient.getPhoneNumber())
+                    .email(patient.getEmail())
+                    .lastTestDate(lastVisit)
+                    .build();
         });
 
         // Map sang DTO
         return recordsPage.map(this::convertToDTO);
     }
 
-    @Transactional
-    public PatientMedicalRecordDetailDTO getRecordById(Long recordId) {
-        PatientMedicalRecord record = recordRepository.findById(recordId)
-                .orElseThrow(() -> new EntityNotFoundException("Not found record of patient"));
+    /**
+     * API 2: GET /api/patients/{id}
+     * View patient details + Examination history
+     */
+    @Transactional(readOnly = true)
+    public PatientDetailDTO getPatientDetail(Long patientId) {
+        //1, find patient
+        Patient patient = patientRepository.findById(patientId)
+                .orElseThrow(() -> new EntityNotFoundException("Not found patient id: " + patientId));
 
-        logService.logAccess(ActionType.VIEW, record);
+        //2, write log
+        auditLogService.saveLog(ActionType.VIEW, "PATIENT", patient.getId(), "Patient access: VIEW");
 
-        return PatientMedicalRecordDetailDTO.fromEntity(record);
-    }
-
-
-    private PatientRecordListDTO convertToDTO(PatientMedicalRecord record) {
-        return PatientRecordListDTO.builder()
-                .patientId(record.getPatient().getPatientId())
-                .fullName(record.getPatient().getFullName())
-                .dateOfBirth(record.getPatient().getDateOfBirth())
-                .lastTestDate(record.getRecordDate())
+        //3, Convert history TestOrder
+        List<TestOrderHistoryDTO> history = List.of();
+        if (patient.getTestOrders() != null) {
+            history = patient.getTestOrders().stream()
+                    .sorted(Comparator.comparing(TestOrder::getCreatedAt).reversed()) // Sort newest to top
+                    .map(order -> TestOrderHistoryDTO.builder()
+                            .testOrderId(order.getTestOrderId())
+                            .testType(order.getNotes())
+                            .diagnosis(null)
+                            .status(order.getStatus() != null ? order.getStatus().name() : null)
+                            .createdOn(order.getCreatedAt())
+                            .doctorId(order.getCreatorUserId())
+                            .build())
+                    .collect(Collectors.toList());
+        }
+        //4, return DTO
+        return PatientDetailDTO.builder()
+                .patientId(patient.getId())
+                .fullName(patient.getFullName())
+                .dateOfBirth(patient.getDateOfBirth())
+                .gender(patient.getGender() != null ? patient.getGender().name() : null)
+                .phoneNumber(patient.getPhoneNumber())
+                .email(patient.getEmail())
+                .address(patient.getAddress())
+                .userId(patient.getUserId())
+                .history(history)
                 .build();
     }
 
-//    public PatientMedicalRecord createRecord(PatientMedicalRecord mr) {
-//        // 1 Lấy token hiện tại từ request
-//        String token = TokenContextHolder.getToken();
-//
-//        // 2 Lấy thông tin user từ IAM service
-//        UserDTO user = iam.getUserByToken(token);
-//
-//        if (user == null) {
-//            throw new ResponseStatusException(
-//                    HttpStatus.UNAUTHORIZED,
-//                    "Không tìm thấy user từ token"
-//            );
-//        }
-//
-//        // 3 Check user có role DOCTOR hay không
-//        if (!user.getRoles().contains("DOCTOR")) {
-//            throw new ResponseStatusException(
-//                    HttpStatus.FORBIDDEN,
-//                    "Bạn không có quyền DOCTOR để tạo record"
-//            );
-//        }
-//
-//        // 4 Tạo record mới
-//        PatientMedicalRecord newmr = new PatientMedicalRecord();
-//        newmr.setRecordDate(mr.getRecordDate());
-//        newmr.setDiagnosis(mr.getDiagnosis());
-//        newmr.setTestType(mr.getTestType());
-//        newmr.setInstrumentUsed(mr.getInstrumentUsed());
-//        newmr.setTestResultsAndInterpretation(mr.getTestResultsAndInterpretation());
-//        newmr.setReagentBatchLot(mr.getReagentBatchLot());
-//        newmr.setErrorsOrWarnings(mr.getErrorsOrWarnings());
-//        newmr.setNotes(mr.getNotes());
-//
-//        //  Quan trọng: doctorId = userId từ JWT token
-//        newmr.setDoctorId(user.getId());
-//
-//        newmr.setPatient(mr.getPatient());
-//
-//        return recordRepository.save(newmr);
-//
-//    }
-//
-//    public DocDTO getDoctor(Long id) {
-//        DocDTO doctor = iam.getDocById(id);
-//
-//        if (doctor != null) {
-//            System.out.println("Lấy doctor thành công: {}" + doctor);
-//        } else {
-//            System.out.println("ko dc");
-//            ;
-//        }
-//        return doctor;
-//    }
-//
-//    public DocDTO getDoctorFromToken() {
-//        try {
-//            String token = TokenContextHolder.getToken();
-//            return iam.getDocByToken(token);
-//
-//        } catch (FeignException.Unauthorized ex) {
-//            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token không hợp lệ", ex);
-//
-//        } catch (FeignException ex) {
-//            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Lỗi IAM server", ex);
-//        }
-//    }
-//    public void checkDoctorRole() {
-//        String token = TokenContextHolder.getToken();
-//        UserDTO user = iam.getUserByToken(token);
-//
-//        if (!user.getRoles().contains("DOCTOR")) {
-//            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "User không có role DOCTOR");
-//        }
-//    }
+    @Transactional
+    public void deletePatient(Long recordId, boolean softDelete) {
+        Patient patient = patientRepository.findById(recordId)
+                .orElseThrow(() -> new EntityNotFoundException("Not found patient id: " + recordId));
 
+        // Prevent deletion if patient has pending/ongoing test orders
+        try {
+            if (testOrderServiceClient.hasPendingOrOngoingOrders(recordId)) {
+                throw new IllegalStateException("Cannot delete patient linked to pending or ongoing test orders");
+            }
+        } catch (IllegalStateException e) {
+            // Propagate service-level failures as conflict to avoid accidental deletion
+            throw new IllegalStateException(e.getMessage(), e);
+        }
+
+        // Log deletion action BEFORE removing/archiving the record
+        auditLogService.saveLog(ActionType.DELETE, "PATIENT", patient.getId(), "Patient access: DELETE");
+
+        if (softDelete) {
+            patient.setArchived(true);
+            patient.setArchivedAt(LocalDateTime.now());
+            Long currentUser = getCurrentUserId();
+            patient.setArchivedBy(currentUser);
+            patientRepository.save(patient);
+        } else {
+            patientRepository.delete(patient);
+        }
+    }
+
+    private Long getCurrentUserId() {
+        try {
+            Object principal = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+            if (principal instanceof org.springframework.security.oauth2.jwt.Jwt jwt) {
+                return Long.parseLong(jwt.getSubject());
+            }
+        } catch (Exception e) {
+            // ignore and return null
+        }
+        return null;
+    }
+
+    public Patient updatePatient(Long patientId, PatientUpdateRequest request) {
+        // Tìm patient cần update
+        Patient patient = patientRepository.findById(patientId)
+                .orElseThrow(() -> new RuntimeException("Patient not found"));
+
+        // Update các field nếu request có truyền vào (not null)
+        if (request.getFullName() != null)
+            patient.setFullName(request.getFullName());
+
+        if (request.getDateOfBirth() != null)
+            patient.setDateOfBirth(request.getDateOfBirth());
+
+        if (request.getPhoneNumber() != null)
+            patient.setPhoneNumber(request.getPhoneNumber());
+
+        if (request.getEmail() != null)
+            patient.setEmail(request.getEmail());
+
+        if (request.getUserId() != null)
+            patient.setUserId(request.getUserId());
+
+        if (request.getGender() != null)
+            patient.setGender(request.getGender());
+
+        if (request.getAddress() != null)
+            patient.setAddress(request.getAddress());
+
+        // createdAt không được update vì có updatable = false
+        auditLogService.saveLog(ActionType.UPDATE, "PATIENT", patient.getId(), "Patient access: UPDATE");
+
+        return patientRepository.save(patient);
+
+
+    }
 
     public PatientInfoDTO createPatient(CreatePatientRequest request) {
 

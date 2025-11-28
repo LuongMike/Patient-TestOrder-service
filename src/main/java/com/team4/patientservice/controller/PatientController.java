@@ -6,20 +6,31 @@ import com.team4.patientservice.dto.request.PatientUpdateRequest;
 import com.team4.patientservice.model.Patient;
 import com.team4.patientservice.service.PatientService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
 
 @RestController
-@RequestMapping("api/patients")
+@RequestMapping("/api/patients")
 @RequiredArgsConstructor
 public class PatientController {
+
     private final PatientService patientService;
-    @PostMapping("/create")
-    public PatientInfoDTO createPatient(@RequestBody CreatePatientRequest p){
-        p.getUserRequest().setRoleName("PATIENT");
-        return patientService.createPatient(p);
+
+    // API 1: View all list patients (Admin/Doctor/Supervisor)
+    @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'SUPERVISOR')")
+    public ResponseEntity<Page<PatientRecordListDTO>> getAllPatients(
+       @PageableDefault(size = 20, sort = "createdAt") Pageable pageable,
+       @RequestParam(required = false) String search){
+
+        return ResponseEntity.ok(patientService.viewAllPatients(pageable,search));
     }
 
     // API 2: View detail a patient (Admin/Doctor/Supervisor)

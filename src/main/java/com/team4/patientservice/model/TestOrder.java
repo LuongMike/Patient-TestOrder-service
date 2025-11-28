@@ -1,5 +1,7 @@
 package com.team4.patientservice.model;
 
+
+import com.team4.patientservice.model.OrderStatus;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;

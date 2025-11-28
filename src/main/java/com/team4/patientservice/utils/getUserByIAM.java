@@ -1,9 +1,10 @@
 package com.team4.patientservice.utils;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.team4.patientservice.dto.user.request.userRequest;
-import com.team4.patientservice.dto.user.request.userRequestForUpdate;
-import com.team4.patientservice.dto.user.response.userResponse;
+import com.team4.patientservice.dto.request.UserRequest;
+import com.team4.patientservice.dto.response.UserResponse;
+import com.team4.patientservice.dto.request.UserRequest;
+import com.team4.patientservice.dto.response.UserResponse;
 import com.team4.patientservice.repository.IAMClient;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -16,15 +17,15 @@ public class getUserByIAM {
     private final IAMClient iamClient;
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(getUserByIAM.class);
 
-    public userResponse getUserByToken() {
-        ApiResponse<userResponse> response = iamClient.getUserFromToken().getBody();
+    public UserResponse getUserByToken() {
+        ApiResponse<UserResponse> response = iamClient.getUserFromToken().getBody();
         if (response.getData() == null) {
             throw new RuntimeException("Invalid token or user not found");
         }
         return response.getData();
     }
 
-    public userResponse createUser(userRequest request) {
+    public UserResponse createUser(UserRequest request) {
 
         // Biến để lưu trữ thông báo lỗi thân thiện hơn nếu xảy ra lỗi 400
         String userFriendlyMessage = "Đã xảy ra lỗi khi tạo người dùng trong hệ thống IAM.";
@@ -39,10 +40,10 @@ public class getUserByIAM {
 
                 log.info("Fetching detailed user information using email: {}", request.getEmail());
 
-                ResponseEntity<ApiResponse<userResponse>> userResponse =
+                ResponseEntity<ApiResponse<UserResponse>> userResponse =
                         iamClient.getUserByEmail(request.getEmail());
 
-                ApiResponse<userResponse> apiResponse = userResponse.getBody();
+                ApiResponse<UserResponse> apiResponse = userResponse.getBody();
 
                 if (apiResponse != null && apiResponse.getData() != null) {
                     return apiResponse.getData();
@@ -80,16 +81,16 @@ public class getUserByIAM {
         }
     }
 
-    public userResponse getUserById(Long id) {
-        ApiResponse<userResponse> response = iamClient.getUserById(id).getBody();
+    public UserResponse getUserById(Long id) {
+        ApiResponse<UserResponse> response = iamClient.getUserById(id).getBody();
         if (response.getData() == null) {
             throw new RuntimeException("Cannot find user with ID: " + id);
         }
         return response.getData();
     }
 
-    public userResponse updateUser(Long id, userRequestForUpdate request) {
-        ApiResponse<userResponse> response = iamClient.updateUser(id, request).getBody();
+    public UserResponse updateUser(Long id, UserRequest request) {
+        ApiResponse<UserResponse> response = iamClient.updateUser(id, request).getBody();
         if (response.getData() == null) {
             throw new RuntimeException("Failed to update user");
         }

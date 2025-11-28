@@ -1,15 +1,15 @@
 package com.team4.patientservice.dto.request;
 
 import com.team4.patientservice.model.Gender;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.time.LocalDate;
 
 @Getter
+@Setter
 @AllArgsConstructor
 @NoArgsConstructor
+@Builder
 public class UserRequest {
     private String fullName;
     private String email;

@@ -4,7 +4,7 @@ package com.team4.patientservice.service;
 import com.team4.patientservice.dto.TestOrderExcelDTO;
 import com.team4.patientservice.model.OrderStatus;
 import com.team4.patientservice.model.TestOrder;
-import com.team4.patientservice.repository.TestOrder.TestOrderRepository;
+import com.team4.patientservice.repository.TestOrderRepository;
 import com.team4.patientservice.utils.ExcelGenerator;
 import lombok.RequiredArgsConstructor;
 

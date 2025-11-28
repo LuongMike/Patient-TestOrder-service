@@ -1,7 +1,7 @@
 package com.team4.patientservice.service;
 
-import com.team4.patientservice.dto.user.request.userRequest;
-import com.team4.patientservice.dto.user.response.userResponse;
+import com.team4.patientservice.dto.request.UserRequest;
+import com.team4.patientservice.dto.response.UserResponse;
 import com.team4.patientservice.repository.IAMClient;
 import com.team4.patientservice.dto.PatientDetailDTO;
 import com.team4.patientservice.dto.PatientInfoDTO;
@@ -207,21 +207,21 @@ public class PatientService {
         // --- B2: Gọi IAM-Service tạo User ---
         if (request.getUserRequest() != null) {
             // Convert UserRequest to userRequest
-            userRequest iamRequest = userRequest.builder()
-                    .email(request.getUserRequest().getEmail())
-                    .password(request.getUserRequest().getPassword())
-                    .fullName(request.getUserRequest().getFullName())
-                    .phoneNumber(request.getUserRequest().getPhoneNumber())
-                    .identifyNumber(request.getUserRequest().getIdentifyNumber())
-                    .gender(request.getUserRequest().getGender() != null ? request.getUserRequest().getGender().name() : null)
-                    .age(request.getUserRequest().getAge())
-                    .address(request.getUserRequest().getAddress())
-                    .dateOfBirth(request.getUserRequest().getDateOfBirth() != null ?
-                            java.sql.Date.valueOf(request.getUserRequest().getDateOfBirth()) : null)
-                    .confirmPassword(request.getUserRequest().getConfirmPassword())
-                    .roleCode(request.getUserRequest().getRoleName())
-                    .build();
-            userResponse userResponse = getUserByIAM.createUser(iamRequest);
+            UserRequest iamRequest = new UserRequest();
+            iamRequest.setEmail(request.getUserRequest().getEmail());
+            iamRequest.setPassword(request.getUserRequest().getPassword());
+            iamRequest.setFullName(request.getUserRequest().getFullName());
+            iamRequest.setPhoneNumber(request.getUserRequest().getPhoneNumber());
+            iamRequest.setIdentifyNumber(request.getUserRequest().getIdentifyNumber());
+            iamRequest.setGender(request.getUserRequest().getGender());
+            iamRequest.setAge(request.getUserRequest().getAge());
+            iamRequest.setAddress(request.getUserRequest().getAddress());
+            // Vì UserRequest mới dùng LocalDate nên gán thẳng, không cần convert sql.Date
+            iamRequest.setDateOfBirth(request.getUserRequest().getDateOfBirth());
+            iamRequest.setConfirmPassword(request.getUserRequest().getConfirmPassword());
+            iamRequest.setRoleName(request.getUserRequest().getRoleName());
+
+            UserResponse userResponse = getUserByIAM.createUser(iamRequest);
             // --- B3: Gán userId trả về cho patient ---
             patient.setUserId(userResponse.getId());
             patientRepository.save(patient);

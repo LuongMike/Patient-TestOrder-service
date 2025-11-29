@@ -1,8 +1,13 @@
 package com.team4.patientservice.controller;
 
+import com.team4.patientservice.dto.request.CreateCommentRequest;
+import com.team4.patientservice.dto.response.CreateCommentResponse;
 import com.team4.patientservice.model.Comment;
 import com.team4.patientservice.service.CommentService;
+import com.team4.patientservice.utils.getUserByIAM;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -13,6 +18,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CommentController {
     private final CommentService commentService;
+    private final getUserByIAM user;
     @GetMapping("/{testId}")
     public List<Comment> getCommentsByTestId (@PathVariable long testId){
         return commentService.getCommentByTestId(testId);
@@ -28,7 +34,14 @@ public class CommentController {
 
  }
  @PostMapping("/create")
- public Comment createComment(Comment comment){
-
- }
+    public ResponseEntity<CreateCommentResponse> createComment(@RequestBody CreateCommentRequest createCommentRequest) {
+        Comment newComment = commentService.createComment(createCommentRequest);
+        CreateCommentResponse response = CreateCommentResponse.builder()
+                .testOrderId(newComment.getTestOrder().getTestOrderId())
+                .createAt(newComment.getCreateAt())
+                .userId(user.getUserByToken().getId())
+                .message(newComment.getMessage())
+                .build();
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
 }

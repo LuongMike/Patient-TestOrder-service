@@ -31,5 +31,8 @@ public class Comment {
     @Column(name = "message", columnDefinition = "TEXT", nullable = false)
     private String message;
 
+    @Column(name = "rate", nullable = false )
+    private double rate;
+
 
 }

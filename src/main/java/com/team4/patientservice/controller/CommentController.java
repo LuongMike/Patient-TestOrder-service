@@ -19,11 +19,11 @@ import java.util.List;
 public class CommentController {
     private final CommentService commentService;
     private final getUserByIAM user;
-    @GetMapping("/{testId}")
+    @GetMapping("test/{testId}")
     public List<Comment> getCommentsByTestId (@PathVariable long testId){
         return commentService.getCommentByTestId(testId);
     }
-    @GetMapping("/{userId}")
+    @GetMapping("user/{userId}")
     public List<Comment> getCommentByUserId(long userId){
         return  commentService.getCommentByUserId(userId);
     }
@@ -44,4 +44,5 @@ public class CommentController {
                 .build();
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
+
 }

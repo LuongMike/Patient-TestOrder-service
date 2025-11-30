@@ -22,6 +22,13 @@ public class CommentService {
     private final getUserByIAM getUserByIAM;
 
     public List<Comment> getCommentByTestId(long testId){
+        List<Comment> allcomment =commentRepository.findByTestOrder_TestOrderId(testId);
+
+
+        for (Comment comment : allcomment) {
+            System.out.println(comment.getUserId() + " - " + comment.getMessage());
+        }
+
         return commentRepository.findByTestOrder_TestOrderId(testId);
     }
     public List<Comment> getCommentByUserId(long userId){
@@ -37,6 +44,7 @@ public class CommentService {
         comment.setTestOrder(testOrder);
         comment.setUserId(user.getId());
         comment.setMessage(createCommentRequest.getMessage());
+        comment.setRate(createCommentRequest.getRate());
         comment.setCreateAt(LocalDateTime.now());
 
         return commentRepository.save(comment);

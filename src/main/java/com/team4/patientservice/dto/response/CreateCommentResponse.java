@@ -13,4 +13,5 @@ public class CreateCommentResponse {
     private LocalDateTime createAt;
     private long userId;
     private String message;
+    private double rate;
 }

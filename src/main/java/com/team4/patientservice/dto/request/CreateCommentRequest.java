@@ -8,4 +8,5 @@ import lombok.RequiredArgsConstructor;
 public class CreateCommentRequest {
     private long testOrderId;
     private String message;
+    private double rate;
 }

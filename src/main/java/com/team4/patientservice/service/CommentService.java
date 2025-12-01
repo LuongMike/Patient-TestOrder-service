@@ -1,6 +1,8 @@
 package com.team4.patientservice.service;
 
 import com.team4.patientservice.dto.request.CreateCommentRequest;
+import com.team4.patientservice.dto.response.CommentByTest;
+import com.team4.patientservice.dto.response.CommentByUser;
 import com.team4.patientservice.dto.response.UserResponse;
 import com.team4.patientservice.model.Comment;
 import com.team4.patientservice.model.CommentId;
@@ -12,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -21,18 +24,33 @@ public class CommentService {
     private final TestOrderRepository testOrderRepository;
     private final getUserByIAM getUserByIAM;
 
-    public List<Comment> getCommentByTestId(long testId){
+    public List<CommentByTest> getCommentByTestId(long testId){
         List<Comment> allcomment =commentRepository.findByTestOrder_TestOrderId(testId);
-
+        List<CommentByTest> showcomment = new ArrayList<>();
 
         for (Comment comment : allcomment) {
-            System.out.println(comment.getUserId() + " - " + comment.getMessage());
+            CommentByTest cm = new CommentByTest();
+            cm.setCreateAt(comment.getCreateAt());
+            cm.setMessage(comment.getMessage());
+            cm.setRate(comment.getRate());;
+            cm.setUserId(comment.getUserId());
+          showcomment.add(cm);
         }
 
-        return commentRepository.findByTestOrder_TestOrderId(testId);
+        return showcomment;
     }
-    public List<Comment> getCommentByUserId(long userId){
-        return commentRepository.findByUserId(userId);
+    public List<CommentByUser> getCommentByUserId(long userId){
+        List<Comment> comment = commentRepository.findByUserId(userId);
+        List<CommentByUser> cmuList = new ArrayList<>();
+        for(Comment cm :comment){
+            CommentByUser cmu = new CommentByUser();
+            cmu.setMessage(cm.getMessage());
+            cmu.setTestId(cm.getTestOrder().getTestOrderId());
+            cmu.setCreateAt(cm.getCreateAt());
+            cmu.setRate(cm.getRate());
+            cmuList.add(cmu);
+        }
+        return cmuList;
     }
 
     public Comment createComment(CreateCommentRequest createCommentRequest) {

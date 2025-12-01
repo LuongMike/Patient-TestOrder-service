@@ -1,6 +1,8 @@
 package com.team4.patientservice.controller;
 
 import com.team4.patientservice.dto.request.CreateCommentRequest;
+import com.team4.patientservice.dto.response.CommentByTest;
+import com.team4.patientservice.dto.response.CommentByUser;
 import com.team4.patientservice.dto.response.CreateCommentResponse;
 import com.team4.patientservice.model.Comment;
 import com.team4.patientservice.service.CommentService;
@@ -20,11 +22,11 @@ public class CommentController {
     private final CommentService commentService;
     private final getUserByIAM user;
     @GetMapping("test/{testId}")
-    public List<Comment> getCommentsByTestId (@PathVariable long testId){
+    public List<CommentByTest> getCommentsByTestId (@PathVariable long testId){
         return commentService.getCommentByTestId(testId);
     }
     @GetMapping("user/{userId}")
-    public List<Comment> getCommentByUserId(long userId){
+    public List<CommentByUser> getCommentByUserId(long userId){
         return  commentService.getCommentByUserId(userId);
     }
     @DeleteMapping("/{testId}/{createAt}")

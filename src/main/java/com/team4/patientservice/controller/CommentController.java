@@ -1,6 +1,7 @@
 package com.team4.patientservice.controller;
 
 import com.team4.patientservice.dto.request.CreateCommentRequest;
+import com.team4.patientservice.dto.request.UpdateCommentRequest;
 import com.team4.patientservice.dto.response.CommentByTest;
 import com.team4.patientservice.dto.response.CommentByUser;
 import com.team4.patientservice.dto.response.CreateCommentResponse;
@@ -46,5 +47,20 @@ public class CommentController {
                 .build();
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
+    @PutMapping("/{testOrderId}/{createdAt}")
+    public ResponseEntity<String> updateComment(
+            @PathVariable Long testOrderId,
+            @PathVariable LocalDateTime createdAt,
+            @RequestBody UpdateCommentRequest updateCommentRequest) {
 
+        try {
+            String result = commentService.updateComment(updateCommentRequest, testOrderId, createdAt);
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            // Log error and return a proper response
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Failed to update comment: " + e.getMessage());
+        }
+    }
 }
+

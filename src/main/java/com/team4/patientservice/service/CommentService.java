@@ -1,6 +1,7 @@
 package com.team4.patientservice.service;
 
 import com.team4.patientservice.dto.request.CreateCommentRequest;
+import com.team4.patientservice.dto.request.UpdateCommentRequest;
 import com.team4.patientservice.dto.response.CommentByTest;
 import com.team4.patientservice.dto.response.CommentByUser;
 import com.team4.patientservice.dto.response.UserResponse;
@@ -11,6 +12,7 @@ import com.team4.patientservice.repository.CommentRepository;
 import com.team4.patientservice.repository.TestOrderRepository;
 import com.team4.patientservice.utils.getUserByIAM;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.sql.Update;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -72,14 +74,22 @@ public class CommentService {
         CommentId id = new CommentId(testOrderId, createdAt);
         commentRepository.deleteById(id);
     }
-    public Comment updateComment(Long testOrderId, LocalDateTime createdAt, String newMessage) {
+    public String updateComment(UpdateCommentRequest updateCommentRequest, Long testOrderId, LocalDateTime createdAt) {
         CommentId id = new CommentId(testOrderId, createdAt);
+        try {
+          Comment comment = commentRepository.findByTestOrder_TestOrderIdAndCreateAt(testOrderId, createdAt);
+            // You can add logic here if k is null
+           if(comment != null){
+               comment.setMessage(updateCommentRequest.getMessage());
+               comment.setRate(updateCommentRequest.getRate());
+               commentRepository.save(comment);
+           }
+        } catch (Exception e) {
+            // Handle the exception
+            System.err.println("Error occurred while fetching comment: " + e.getMessage());
+            e.printStackTrace();
+        }
 
-        return commentRepository.findById(id)
-                .map(existing -> {
-                    existing.setMessage(newMessage);
-                    return commentRepository.save(existing);
-                })
-                .orElseThrow(() -> new RuntimeException("Comment not found"));
+ return "Update Successfully";
     }
 }

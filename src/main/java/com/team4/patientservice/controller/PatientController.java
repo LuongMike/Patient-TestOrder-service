@@ -1,7 +1,9 @@
 package com.team4.patientservice.controller;
 
 import com.team4.patientservice.dto.PatientDetailDTO;
+import com.team4.patientservice.dto.PatientInfoDTO;
 import com.team4.patientservice.dto.PatientRecordListDTO;
+import com.team4.patientservice.dto.request.CreatePatientRequest;
 import com.team4.patientservice.dto.request.PatientUpdateRequest;
 import com.team4.patientservice.model.Patient;
 import com.team4.patientservice.service.PatientService;
@@ -71,5 +73,9 @@ public class PatientController {
         } catch (Exception e){
             return ResponseEntity.status(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to delete patient medical record.");
         }
+    }
+    @PostMapping("/create")
+    public PatientInfoDTO createPatient(CreatePatientRequest a){
+        return patientService.createPatient(a);
     }
 }

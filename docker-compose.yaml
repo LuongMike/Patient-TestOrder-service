@@ -1,0 +1,110 @@
+
+services:
+  # ----------------------------------------
+  # 1. PostgreSQL Database (Patient DB)
+  # ----------------------------------------
+  postgres-patient:
+    image: postgres:16-alpine
+    container_name: patient-postgres
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME}
+      POSTGRES_USER: ${DATABASE_USERNAME}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+    ports:
+      - "${DATABASE_PORT_LOCAL}:5432" # Map 5434 -> 5432
+    volumes:
+      - patient_postgres_data:/var/lib/postgresql/data
+    networks:
+      - patient-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USERNAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ----------------------------------------
+  # 2. RabbitMQ (Message Queue)
+  # ----------------------------------------
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: patient-rabbitmq
+    ports:
+      - "${RABBITMQ_PORT_LOCAL}:5672"   # Map 5673 -> 5672 (AMQP)
+      - "${RABBITMQ_UI_PORT_LOCAL}:15672" # Map 15673 -> 15672 (Dashboard)
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS}
+    networks:
+      - patient-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ----------------------------------------
+  # 3. Patient Service (Backend App)
+  # ----------------------------------------
+  patient-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: patient-service
+    ports:
+      - "${SERVER_PORT}:8084"
+    environment:
+      # Kích hoạt Profile Docker
+      SPRING_PROFILES_ACTIVE: docker
+
+      # Database Connection (Kết nối nội bộ Docker)
+      DATABASE_HOST: postgres-patient
+      DATABASE_NAME: ${DATABASE_NAME}
+      DATABASE_USERNAME: ${DATABASE_USERNAME}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+
+      # RabbitMQ Connection
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASS}
+
+      # Secrets & Keys (Inject từ .env)
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+
+      # External Services
+      IAM_SERVICE_URL: ${IAM_SERVICE_URL}
+
+      # App Config
+      APP_FRONTEND_URL: ${APP_FRONTEND_URL}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+
+      # JPA Settings
+      DATABASE_DDL_AUTO: update
+      DATABASE_SHOW_SQL: "true"
+
+    networks:
+      - patient-network
+    depends_on:
+      postgres-patient:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    extra_hosts:
+      # Để gọi về IAM Service đang chạy ở localhost máy chủ (ngoài Docker)
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+# ----------------------------------------
+# VOLUMES & NETWORKS
+# ----------------------------------------
+volumes:
+  patient_postgres_data:
+    driver: local
+
+networks:
+  patient-network:
+    driver: bridge

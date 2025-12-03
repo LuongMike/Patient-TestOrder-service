@@ -12,11 +12,13 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping("/api/patients")
@@ -29,10 +31,16 @@ public class PatientController {
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'SUPERVISOR')")
     public ResponseEntity<Page<PatientRecordListDTO>> getAllPatients(
-       @PageableDefault(size = 20, sort = "createdAt") Pageable pageable,
-       @RequestParam(required = false) String search){
+            @PageableDefault(size = 20, sort = "createdAt") Pageable pageable,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String testType,
+            @RequestParam(required = false) String machineName,
+            // Sử dụng @DateTimeFormat để parse chuỗi ngày giờ từ URL (ISO format: yyyy-MM-dd'T'HH:mm:ss)
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime toDate
+    ){
 
-        return ResponseEntity.ok(patientService.viewAllPatients(pageable,search));
+        return ResponseEntity.ok(patientService.viewAllPatients(pageable, search, testType, machineName, fromDate, toDate));
     }
 
     // API 2: View detail a patient (Admin/Doctor/Supervisor)
@@ -74,8 +82,12 @@ public class PatientController {
             return ResponseEntity.status(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to delete patient medical record.");
         }
     }
-    @PostMapping("/create")
-    public PatientInfoDTO createPatient(CreatePatientRequest a){
-        return patientService.createPatient(a);
+
+    @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR')") // Chỉ Admin/Bác sĩ được tạo
+    public ResponseEntity<PatientInfoDTO> createPatient(@RequestBody CreatePatientRequest request) {
+        // Gọi service đã có logic Saga/Rollback
+        PatientInfoDTO newPatient = patientService.createPatient(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(newPatient);
     }
 }

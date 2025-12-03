@@ -32,6 +32,7 @@ public class TestOrder {
     @Column(name = "reviewer_user_id")
     Long reviewerUserId;
 
+    @Column(columnDefinition = "TEXT")
     String notes;
     Boolean isActive;
 
@@ -41,6 +42,9 @@ public class TestOrder {
 
     LocalDateTime createdAt;
     LocalDateTime updatedAt;
+
+    @Column(name = "sample_id", unique = true, length = 50)
+    private String sampleId; // Mã Barcode dán trên ống nghiệm
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "patient_id")

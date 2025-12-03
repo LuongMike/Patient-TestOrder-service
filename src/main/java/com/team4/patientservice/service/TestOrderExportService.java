@@ -49,19 +49,32 @@ public class TestOrderExportService {
 
         boolean isCompleted = order.getStatus() == OrderStatus.COMPLETED;
 
+        // Xử lý hiển thị người chạy / máy chạy
+        // Lưu ý: Bạn cần sửa TestOrderExcelDTO đổi type field runBy từ Long -> String mới chứa được chữ "Machine"
+        String runByDisplay = "";
+        if (isCompleted) {
+            if (order.getConductorUserId() != null) {
+                runByDisplay = String.valueOf(order.getConductorUserId()); // Người chạy
+            } else {
+                // Máy chạy (Automation) -> Lấy tên máy từ kết quả đầu tiên
+                if (order.getTestResults() != null && !order.getTestResults().isEmpty()) {
+                    runByDisplay = "Machine: " + order.getTestResults().get(0).getFlaggingSet().getTesting_machine();
+                } else {
+                    runByDisplay = "System/Auto";
+                }
+            }
+        }
+
         return new TestOrderExcelDTO(
                 order.getTestOrderId(),
                 order.getPatient().getFullName(),
                 order.getPatient().getGender().toString(),
                 order.getPatient().getDateOfBirth(),
                 order.getPatient().getPhoneNumber(),
-
                 order.getStatus(),
-
                 order.getCreatorUserId(),
                 order.getCreatedAt(),
-
-                isCompleted ? order.getConductorUserId() : null,
+                runByDisplay,
                 isCompleted ? order.getUpdatedAt() : null
         );
     }

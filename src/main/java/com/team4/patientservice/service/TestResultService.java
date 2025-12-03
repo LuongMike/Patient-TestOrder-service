@@ -49,7 +49,8 @@ public class TestResultService {
         calculateFlag(result);
 
         // 4. Update Audit info
-        result.setIsManuallyUpdated(true);
+        result.setIsManuallyUpdated(input.getIsManuallyUpdated());
+        result.setIsAbnormal(input.getIsAbnormal());
         result.setUpdatedAt(LocalDateTime.now());
         result.setBatch(input.getBatch());
         result.setLotNumber(input.getLotNumber());
@@ -78,7 +79,7 @@ public class TestResultService {
                 .map(this::mapToDTO)
                 .collect(Collectors.toList());
     }
-    private void calculateFlag(TestResult result) {
+    public void calculateFlag(TestResult result) {
         // String logic
         if (result.getValueNumeric() == null && result.getValueString() != null) {
             String val = result.getValueString().toLowerCase();

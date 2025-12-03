@@ -36,7 +36,7 @@ public class ExcelGenerator {
                 row.createCell(5).setCellValue(dto.getStatus().name());
                 row.createCell(6).setCellValue(dto.getCreatedBy());
                 row.createCell(7).setCellValue(dto.getCreatedOn().toString());
-                row.createCell(8).setCellValue(dto.getRunBy() != null ? dto.getRunBy() : 0);
+                row.createCell(8).setCellValue(dto.getRunBy() != null ? dto.getRunBy() : "");
                 row.createCell(9).setCellValue(
                         dto.getRunOn() != null ? dto.getRunOn().toString() : ""
                 );

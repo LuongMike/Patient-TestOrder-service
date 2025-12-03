@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface TestOrderRepository extends JpaRepository<TestOrder, Long> {
     List<TestOrder> findByPatientId(Long patientId);
@@ -12,4 +13,6 @@ public interface TestOrderRepository extends JpaRepository<TestOrder, Long> {
     List<TestOrder> findByTestOrderIdInAndIsActiveTrue(List<Long> ids);
 
     List<TestOrder> findByCreatedAtBetween(LocalDateTime start, LocalDateTime end);
+
+    Optional<TestOrder> findBySampleId(String sampleId);
 }

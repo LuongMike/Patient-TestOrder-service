@@ -31,12 +31,11 @@ public class SecurityConfiguration {
     @Value("${jwt.secret-key}")
     private String secretKey;
 
-    private static final String[] WHITE_LIST ={
-            "/users/**", "/api/auth/**",
+    private static final String[] WHITE_LIST = {
+            "/api/auth/**",
             "/v3/api-docs/**",
             "/swagger-ui/**",
-            "/swagger-ui.html",
-            "/v3/api-docs.yaml"
+            "/swagger-ui.html"
     };
 
     @Bean
@@ -44,9 +43,17 @@ public class SecurityConfiguration {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(HttpMethod.GET, "/api/patients/**").hasAnyRole("ADMIN", "DOCTOR", "SUPERVISOR")
-                        .requestMatchers(HttpMethod.POST, "/api/patients/**").hasAnyRole("ADMIN", "DOCTOR")
+                        // 1. GET: Cho phép thêm SUPERVISOR (theo SRS 3.4.1.4)
+                        .requestMatchers(HttpMethod.GET, "/api/patients/**").hasAnyRole("ADMIN", "DOCTOR", "SUPERVISOR", "LAB_SUPERVISOR")
+
+                        // 2. POST: Cho phép thêm SUPERVISOR (theo SRS 3.4.1.1)
+                        .requestMatchers(HttpMethod.POST, "/api/patients/**").hasAnyRole("ADMIN", "DOCTOR", "SUPERVISOR", "LAB_SUPERVISOR")
+
+                        // 3. PUT & PATCH: Đồng bộ quyền update (theo SRS 3.4.1.2 - Supervisor ko được sửa)
                         .requestMatchers(HttpMethod.PUT, "/api/patients/**").hasAnyRole("ADMIN", "DOCTOR", "TECHNICIAN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/patients/**").hasAnyRole("ADMIN", "DOCTOR", "TECHNICIAN")
+
+                        // 4. DELETE: Chỉ Admin
                         .requestMatchers(HttpMethod.DELETE, "/api/patients/**").hasRole("ADMIN")
                         .requestMatchers(WHITE_LIST).permitAll()
                         .anyRequest().authenticated()

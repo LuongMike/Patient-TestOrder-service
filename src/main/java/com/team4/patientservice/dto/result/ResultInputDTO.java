@@ -8,4 +8,6 @@ public class ResultInputDTO {
     private String valueString;
     private String batch;
     private String lotNumber;
+    private Boolean isAbnormal;
+    private Boolean isManuallyUpdated;
 }

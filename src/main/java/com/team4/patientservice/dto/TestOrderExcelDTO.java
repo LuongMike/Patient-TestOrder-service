@@ -24,6 +24,6 @@ public class TestOrderExcelDTO {
     private Long createdBy;
     private LocalDateTime createdOn;
 
-    private Long runBy;
+    private String runBy;
     private LocalDateTime runOn;
 }

@@ -21,10 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -38,6 +35,7 @@ public class TestOrderService {
     private final TestResultRepository testResultRepository;
     private final FlaggingSetRepository flaggingSetRepository;
     private final AuditLogService auditLogService;
+    private final AiMedicalReviewService aiMedicalReviewService;
 
     @Transactional
     public testOrderResponse createTestOrders(
@@ -82,6 +80,12 @@ public class TestOrderService {
         } else {
             order.setCreatedAt(LocalDateTime.now());
         }
+
+        // --- THÊM MỚI: Sinh Barcode ---
+        // Format: YYYYMMDD + Random 4 số (Ví dụ: 20231203-1234)
+        String today = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        String randomSuffix = String.format("%04d", new Random().nextInt(10000));
+        order.setSampleId(today + "-" + randomSuffix);
 
         order = testOrderRepository.save(order);
 
@@ -155,14 +159,14 @@ public class TestOrderService {
                 .collect(Collectors.toList());
     }
 
-    public List<testOrderResponse> getAllTestOrder(){
+    public List<testOrderResponse> getAllTestOrder() {
         List<TestOrder> listTestOrder = testOrderRepository.findAll();
-        List<testOrderResponse> list = new ArrayList<>();
-        for(TestOrder listTest : listTestOrder){
-            testOrderResponse newTestOrderResponse = mapToResponse(listTest);
-            list.add(newTestOrderResponse);
 
-            auditLogService.saveLog(ActionType.GET, "TEST_ORDER", listTest.getTestOrderId(), "Get test order service by id");
+        auditLogService.saveLog(ActionType.GET, "TEST_ORDER", 0L, "User viewed ALL test orders list (Total: " + listTestOrder.size() + ")");
+
+        List<testOrderResponse> list = new ArrayList<>();
+        for (TestOrder listTest : listTestOrder) {
+            list.add(mapToResponse(listTest));
         }
         return list;
     }
@@ -356,5 +360,52 @@ public class TestOrderService {
                 .isActive(flaggingSet.getIsActive())
                 .name(flaggingSet.getName())
                 .build();
+    }
+
+    @Transactional
+    public void performAiReview(Long testOrderId) {
+        // 1. Find test order
+        TestOrder testOrder = testOrderRepository.findById(testOrderId)
+                .orElseThrow(() -> new NoSuchElementException("Test order not found with id: " + testOrderId));
+
+        // 2. Validate: Only review when results are available (COMPLETED) or have been reviewed
+        if (testOrder.getStatus() != OrderStatus.COMPLETED && testOrder.getStatus() != OrderStatus.REVIEWED) {
+            throw new IllegalStateException("AI chỉ có thể đánh giá các đơn xét nghiệm đã Hoàn thành (Completed).");
+        }
+
+        // 3. Call AI
+        try {
+            String aiResult = aiMedicalReviewService.analyzeTestOrder(testOrder, testOrder.getPatient());
+
+            // 4. Update note of test order
+            String currentNote = testOrder.getNotes() != null ? testOrder.getNotes() : "";
+
+            String newNote = currentNote + "\n\n--- AI AUTO REVIEW (" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm dd/MM")) + ") ---\n" + aiResult;
+
+            testOrder.setNotes(newNote);
+
+            // 5. Change status to AI_REVIEWED
+            testOrder.setStatus(OrderStatus.AI_REVIEWED);
+            testOrder.setUpdatedAt(LocalDateTime.now());
+
+            testOrderRepository.save(testOrder);
+
+            // 6. Write log
+            auditLogService.saveLog(ActionType.UPDATE, "TEST_ORDER", testOrderId, "Thực hiện AI Review thành công");
+
+        } catch (Exception e) {
+            log.error("Lỗi khi thực hiện AI Review cho đơn: " + testOrderId, e);
+            throw new RuntimeException("Lỗi hệ thống AI: " + e.getMessage());
+        }
+    }
+
+    public testOrderResponse getTestOrderById(Long testOrderId) {
+        TestOrder order = testOrderRepository.findById(testOrderId)
+                .orElseThrow(() -> new NoSuchElementException("Test order not found with id: " + testOrderId));
+
+        // Ghi log truy cập
+        auditLogService.saveLog(ActionType.GET, "TEST_ORDER", testOrderId, "View detail test order");
+
+        return mapToResponse(order);
     }
 }

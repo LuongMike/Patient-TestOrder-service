@@ -17,26 +17,15 @@ public class TestResultController {
     private final TestResultService testResultService;
 
     @PatchMapping("/{id}")
-    public ResponseEntity<?> updateResult(
+    public ResponseEntity<TestResultDTO> updateResult(
             @PathVariable("id") Long resultId,
             @RequestBody ResultInputDTO input){
-        try {
-            TestResultDTO result = testResultService.updateResult(resultId,input);
-            return ResponseEntity.ok(result);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        // Mọi exception sẽ được GlobalExceptionHandler bắt tự động
+        return ResponseEntity.ok(testResultService.updateResult(resultId, input));
     }
 
     @GetMapping("/order/{orderId}")
-    public ResponseEntity<?> getResultsByOrderId(@PathVariable("orderId") Long orderId) {
-        try {
-            List<TestResultDTO> results = testResultService.getResultsByOrderId(orderId);
-            return ResponseEntity.ok(results);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+    public ResponseEntity<List<TestResultDTO>> getResultsByOrderId(@PathVariable("orderId") Long orderId) {
+        return ResponseEntity.ok(testResultService.getResultsByOrderId(orderId));
     }
 }

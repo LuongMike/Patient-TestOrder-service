@@ -1,13 +1,11 @@
 package com.team4.patientservice.model;
 
 import com.fasterxml.jackson.annotation.JsonManagedReference;
-import com.team4.patientservice.utils.AttributeEncryptor;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -28,7 +26,6 @@ public class Patient {
     @Column(nullable = false)
     private LocalDateTime dateOfBirth;
 
-    @Convert(converter = AttributeEncryptor.class)
     @Column(unique = true)
     private String phoneNumber;
 
@@ -40,11 +37,9 @@ public class Patient {
     @Enumerated(EnumType.STRING)
     private Gender gender;
 
-    @Convert(converter = AttributeEncryptor.class)
     @Column
     private String address;
 
-    @Convert(converter = AttributeEncryptor.class)
     @Column(name = "identify_number", unique = true) // Thêm trường này nếu Entity cũ thiếu
     private String identifyNumber;
 

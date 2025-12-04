@@ -12,7 +12,6 @@ import com.team4.patientservice.repository.CommentRepository;
 import com.team4.patientservice.repository.TestOrderRepository;
 import com.team4.patientservice.utils.getUserByIAM;
 import lombok.RequiredArgsConstructor;
-import org.hibernate.sql.Update;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -70,26 +69,27 @@ public class CommentService {
         return commentRepository.save(comment);
     }
 
-    public void deleteComment(Long testOrderId, LocalDateTime createdAt) {
-        CommentId id = new CommentId(testOrderId, createdAt);
+    public void deleteComment(long testOrderId, LocalDateTime createdAt) {
+        CommentId id = new CommentId((Long) testOrderId, createdAt);
         commentRepository.deleteById(id);
     }
+    
     public String updateComment(UpdateCommentRequest updateCommentRequest, Long testOrderId, LocalDateTime createdAt) {
-        CommentId id = new CommentId(testOrderId, createdAt);
         try {
-          Comment comment = commentRepository.findByTestOrder_TestOrderIdAndCreateAt(testOrderId, createdAt);
-            // You can add logic here if k is null
-           if(comment != null){
-               comment.setMessage(updateCommentRequest.getMessage());
-               comment.setRate(updateCommentRequest.getRate());
-               commentRepository.save(comment);
-           }
+            Comment comment = commentRepository.findByTestOrder_TestOrderIdAndCreateAt(testOrderId, createdAt);
+            if(comment != null){
+                comment.setMessage(updateCommentRequest.getMessage());
+                comment.setRate(updateCommentRequest.getRate());
+                commentRepository.save(comment);
+                return "Update Successfully";
+            } else {
+                return "Comment not found";
+            }
         } catch (Exception e) {
             // Handle the exception
-            System.err.println("Error occurred while fetching comment: " + e.getMessage());
+            System.err.println("Error occurred while updating comment: " + e.getMessage());
             e.printStackTrace();
+            throw new RuntimeException("Failed to update comment: " + e.getMessage(), e);
         }
-
- return "Update Successfully";
     }
 }

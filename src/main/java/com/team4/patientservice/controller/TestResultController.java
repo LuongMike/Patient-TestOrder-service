@@ -5,6 +5,7 @@ import com.team4.patientservice.dto.result.TestResultDTO;
 import com.team4.patientservice.service.TestResultService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,6 +18,7 @@ public class TestResultController {
     private final TestResultService testResultService;
 
     @PatchMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'LAB_SUPERVISOR', 'LAB_TECHNICIAN')")
     public ResponseEntity<TestResultDTO> updateResult(
             @PathVariable("id") Long resultId,
             @RequestBody ResultInputDTO input){
@@ -25,6 +27,7 @@ public class TestResultController {
     }
 
     @GetMapping("/order/{orderId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'LAB_SUPERVISOR', 'LAB_TECHNICIAN', 'PATIENT')")
     public ResponseEntity<List<TestResultDTO>> getResultsByOrderId(@PathVariable("orderId") Long orderId) {
         return ResponseEntity.ok(testResultService.getResultsByOrderId(orderId));
     }

@@ -36,7 +36,7 @@ public class TestOrder {
     String notes;
     Boolean isActive;
 
-    @Column(name = "is_pending")
+    @Column(name = "status", nullable = false)
     @Enumerated(EnumType.STRING)
     OrderStatus status;
 

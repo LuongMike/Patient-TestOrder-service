@@ -9,8 +9,10 @@ import com.team4.patientservice.model.Comment;
 import com.team4.patientservice.service.CommentService;
 import com.team4.patientservice.utils.getUserByIAM;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -22,21 +24,29 @@ import java.util.List;
 public class CommentController {
     private final CommentService commentService;
     private final getUserByIAM user;
+
     @GetMapping("test/{testId}")
+    @PreAuthorize("isAuthenticated()")
     public List<CommentByTest> getCommentsByTestId (@PathVariable long testId){
         return commentService.getCommentByTestId(testId);
     }
+
     @GetMapping("user/{userId}")
-    public List<CommentByUser> getCommentByUserId(long userId){
+    @PreAuthorize("isAuthenticated()")
+    public List<CommentByUser> getCommentByUserId(@PathVariable long userId){
         return  commentService.getCommentByUserId(userId);
     }
+    
     @DeleteMapping("/{testId}/{createAt}")
- public String deleteComment(@PathVariable long testId, @PathVariable LocalDateTime createAt){
-         commentService.deleteComment(testId,createAt);
+    @PreAuthorize("hasRole('ADMIN') or isAuthenticated()")
+    public String deleteComment(
+            @PathVariable long testId, 
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime createAt){
+        commentService.deleteComment(testId, createAt);
         return "Delete Successfully";
-
- }
- @PostMapping("/create")
+    }
+    @PostMapping("/create")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<CreateCommentResponse> createComment(@RequestBody CreateCommentRequest createCommentRequest) {
         Comment newComment = commentService.createComment(createCommentRequest);
         CreateCommentResponse response = CreateCommentResponse.builder()
@@ -48,9 +58,10 @@ public class CommentController {
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
     @PutMapping("/{testOrderId}/{createdAt}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<String> updateComment(
             @PathVariable Long testOrderId,
-            @PathVariable LocalDateTime createdAt,
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime createdAt,
             @RequestBody UpdateCommentRequest updateCommentRequest) {
 
         try {

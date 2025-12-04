@@ -29,7 +29,7 @@ public class PatientController {
 
     // API 1: View all list patients (Admin/Doctor/Supervisor)
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'LAB_SUPERVISOR', 'LAB_TECHNICIAN')")
     public ResponseEntity<Page<PatientRecordListDTO>> getAllPatients(
             @PageableDefault(size = 20, sort = "createdAt") Pageable pageable,
             @RequestParam(required = false) String search,
@@ -45,13 +45,14 @@ public class PatientController {
 
     // API 2: View detail a patient (Admin/Doctor/Supervisor)
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'LAB_SUPERVISOR', 'LAB_TECHNICIAN', 'PATIENT')")
     public ResponseEntity<PatientDetailDTO> getPatientDetail(@PathVariable Long id){
         return ResponseEntity.ok(patientService.getPatientDetail(id));
     }
 
 
     @PatchMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'LAB_SUPERVISOR', 'LAB_TECHNICIAN')")
     public ResponseEntity<Patient> updatePatient(
             @PathVariable Long id,
             @RequestBody PatientUpdateRequest request
@@ -84,7 +85,7 @@ public class PatientController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR')") // Chỉ Admin/Bác sĩ được tạo
+    @PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'LAB_SUPERVISOR')")
     public ResponseEntity<PatientInfoDTO> createPatient(@RequestBody CreatePatientRequest request) {
         // Gọi service đã có logic Saga/Rollback
         PatientInfoDTO newPatient = patientService.createPatient(request);
